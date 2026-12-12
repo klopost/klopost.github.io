@@ -1,6 +1,6 @@
 /* Klopost Service Worker: Push + einfacher Offline-Cache */
-const CACHE = "kt-v7";
-const SHELL = ["./", "app.css?v=7", "i18n.js?v=7", "app.js?v=7", "config.js?v=7", "vendor/supabase.js", "icons/icon-192.png", "manifest.webmanifest", "manifest-en.webmanifest"];
+const CACHE = "kt-v8";
+const SHELL = ["./", "app.css?v=7", "i18n.js?v=8", "app.js?v=7", "config.js?v=7", "vendor/supabase.js", "icons/icon-192.png", "manifest.webmanifest", "manifest-en.webmanifest", "manifest-de.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

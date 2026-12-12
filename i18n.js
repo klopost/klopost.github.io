@@ -1,4 +1,5 @@
 /* Klopost translations.
+   Default language is English. A saved kt-lang ("de" or "en") wins; the browser language is ignored.
    Add a language: copy the `en` blocks in STR, LINES and CATALOG, then add its code to SUPPORTED.
    German joke catalogs stay in app.js. Other languages overlay them from CATALOG (same ids). */
 (() => {
@@ -781,23 +782,12 @@ comments: [
 },
 };
 
-function matchLang(tag) {
-  const l = String(tag || "").toLowerCase();
-  if (SUPPORTED.includes(l)) return l;
-  const base = l.split("-")[0];
-  return SUPPORTED.includes(base) ? base : null;
-}
 function detect() {
   try {
     const saved = localStorage.getItem(KEY);
     if (SUPPORTED.includes(saved)) return saved;
   } catch { /* private mode */ }
-  const list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || "de"];
-  for (const tag of list) {
-    const m = matchLang(tag);
-    if (m) return m;
-  }
-  return "de";
+  return "en";
 }
 let lang = detect();
 
@@ -856,18 +846,26 @@ function applyMeta() {
   document.documentElement.dataset.lang = lang;
   const app = document.querySelector('meta[name="kt-app"]');
   const titleEl = document.querySelector("title");
-  if (titleEl) {
-    if (titleEl.dataset.de) titleEl.textContent = titleEl.dataset[lang] || titleEl.dataset.de;
-    else if (app) titleEl.textContent = t("meta.title");
+  document.querySelectorAll("title[data-de], meta[data-de]").forEach((el) => {
+    const val = el.dataset[lang] || el.dataset.en || el.dataset.de;
+    if (el.tagName === "TITLE") el.textContent = val;
+    else el.setAttribute("content", val);
+  });
+  if (app) {
+    const title = t("meta.title"), desc = t("meta.description");
+    if (titleEl && !titleEl.dataset.de) titleEl.textContent = title;
+    const md = document.querySelector('meta[name="description"]');
+    if (md && !md.dataset.de) md.setAttribute("content", desc);
+    const ogt = document.querySelector('meta[property="og:title"]');
+    if (ogt && !ogt.dataset.de) ogt.setAttribute("content", title);
+    const ogd = document.querySelector('meta[property="og:description"]');
+    if (ogd && !ogd.dataset.de) ogd.setAttribute("content", desc);
   }
-  const md = document.querySelector('meta[name="description"]');
-  if (md) {
-    if (md.dataset.de) md.setAttribute("content", md.dataset[lang] || md.dataset.de);
-    else if (app) md.setAttribute("content", t("meta.description"));
-  }
+  const loc = document.querySelector('meta[property="og:locale"]');
+  if (loc && !loc.dataset.de) loc.setAttribute("content", lang === "de" ? "de_DE" : "en_US");
   if (app) {
     let link = document.querySelector('link[rel="manifest"]');
-    const href = lang === "en" ? "manifest-en.webmanifest" : "manifest.webmanifest";
+    const href = lang === "de" ? "manifest-de.webmanifest" : "manifest.webmanifest";
     if (!link) {
       link = document.createElement("link");
       link.rel = "manifest";

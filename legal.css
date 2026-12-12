@@ -25,7 +25,7 @@ code{background:#F7F1E8;border-radius:6px;padding:1px 5px}
 .lang-sw{display:inline-flex;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;box-shadow:3px 3px 0 var(--ink)}
 .lang-sw button{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:14px;padding:6px 8px;min-width:40px;background:#fff;color:var(--ink);cursor:pointer;border:none}
 .lang-sw button.on{background:var(--ink);color:#fff}
-[data-lang-block="en"]{display:none}
-html[data-lang="en"] [data-lang-block="de"]{display:none}
-html[data-lang="en"] [data-lang-block="en"]{display:revert}
+[data-lang-block="de"]{display:none}
+html[data-lang="de"] [data-lang-block="en"]{display:none}
+html[data-lang="de"] [data-lang-block="de"]{display:revert}
 @media (max-width:560px){.lm{margin:14px 10px;padding:16px 16px 24px}.lm h1{font-size:25px}.tbl{font-size:13px}}

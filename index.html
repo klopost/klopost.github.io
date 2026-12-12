@@ -1,13 +1,18 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Klopost 💩📬 – Post vom Thron</title>
-<meta name="description" content="Klopost – Post vom Thron: Melde, wenn du scheißen warst – deine Freunde kriegen sofort eine Push-Nachricht.">
+<title>Klopost 💩📬 – Mail from the Throne</title>
+<meta name="description" content="Klopost – Mail from the Throne: tell your friends you just took a shit. They get a push notification immediately.">
+<meta property="og:title" content="Klopost 💩📬 – Mail from the Throne">
+<meta property="og:description" content="Klopost – Mail from the Throne: tell your friends you just took a shit. They get a push notification immediately.">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
 <meta name="kt-app" content="1">
 <meta name="theme-color" content="#FFD23F">
-<script src="i18n.js?v=7"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<script src="i18n.js?v=8"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,14 +24,14 @@
 <link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
-<div id="splash" role="status" aria-live="polite" aria-label="Klopost wird geladen">
+<div id="splash" role="status" aria-live="polite" aria-label="Klopost is loading">
   <div class="sp-lang" id="sp-lang"></div>
   <div class="sp-inner">
-    <img class="sp-logo" src="icons/logo.svg" alt="Klopost-Logo" width="168" height="168">
-    <h1 class="fred sp-title">Willkommen bei Klo<span>post</span>!</h1>
-    <p class="sp-sub" id="sp-sub">Bitte Platz nehmen – der Thron wird vorgewärmt 🧻</p>
+    <img class="sp-logo" src="icons/logo.svg" alt="Klopost logo" width="168" height="168">
+    <h1 class="fred sp-title">Welcome to Klo<span>post</span>!</h1>
+    <p class="sp-sub" id="sp-sub">Please sit down — the throne is warming up 🧻</p>
     <div class="sp-bar" aria-hidden="true"><div class="sp-fill"></div><div class="sp-poop">💩</div></div>
-    <p class="sp-pct" id="sp-pct">0 %</p>
+    <p class="sp-pct" id="sp-pct">0%</p>
   </div>
 </div>
 <script>
@@ -51,7 +56,7 @@
   addEventListener("kt-lang", function () { if (el.isConnected) KT_I18N.paintSplash(); });
 })();
 </script>
-<div id="app"><div class="boot"><div class="boot-lang" id="boot-lang"></div><div class="boot-poop">💩</div><p id="boot-msg">Klo wird vorgewärmt …</p></div></div>
+<div id="app"><div class="boot"><div class="boot-lang" id="boot-lang"></div><div class="boot-poop">💩</div><p id="boot-msg">Warming up the throne …</p></div></div>
 <script>
 document.getElementById("boot-lang").innerHTML = KT_I18N.toggleHTML();
 document.getElementById("boot-msg").textContent = KT_I18N.t("boot");

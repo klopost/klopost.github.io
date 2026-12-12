@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "Klopost – Post vom Thron",
+  "name": "Klopost – Mail from the Throne",
   "short_name": "Klopost",
-  "description": "Klopost: Melde deinen Toilettengang – deine Freunde bekommen sofort Post vom Thron 💩📬",
-  "lang": "de",
+  "description": "Klopost: log that you took a shit — your friends instantly get mail from the throne 💩📬",
+  "lang": "en",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
