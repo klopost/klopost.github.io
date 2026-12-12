@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Datenschutzerklärung – Klopost</title><meta name="description" content="Datenschutzerklärung von Klopost: welche Daten wir verarbeiten, warum, wie lange und welche Rechte du hast.">
+<title data-de="Datenschutzerklärung – Klopost" data-en="Privacy policy – Klopost">Datenschutzerklärung – Klopost</title><meta name="description" data-de="Datenschutzerklärung von Klopost: welche Daten wir verarbeiten, warum, wie lange und welche Rechte du hast." data-en="Klopost privacy policy: which data we process, why, for how long, and which rights you have." content="Datenschutzerklärung von Klopost: welche Daten wir verarbeiten, warum, wie lange und welche Rechte du hast.">
 <meta name="theme-color" content="#FFD23F"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon.ico" sizes="32x32">
-<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="legal.css"></head>
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="legal.css"><script src="i18n.js?v=7"></script></head>
 <body><header class="lh"><a href="./" class="home"><img src="icons/mark.svg" alt="" width="36" height="36"><span class="fred">Klo<b>post</b></span></a>
-<a href="./" class="back">← zur App</a></header>
-<main class="lm"><h1 class="fred">🔒 Datenschutzerklärung</h1><p class="stand">Stand: 29. Oktober 2026</p>
+<div class="lh-tools"><div class="lang-sw" role="group" aria-label="Sprache"><button type="button" data-set-lang="de">DE</button><button type="button" data-set-lang="en">EN</button></div><a href="./" class="back"><span data-lang-block="de">← zur App</span><span data-lang-block="en">← Back to the app</span></a></div></header>
+<main class="lm"><div data-lang-block="de"><h1 class="fred">🔒 Datenschutzerklärung</h1><p class="stand">Stand: 29. Oktober 2026</p>
 
 <div class="tldr"><h2>🧻 Die Kurzfassung (für Eilige auf dem Thron)</h2><ul>
 <li>Wir speichern nur, was die App zum Funktionieren braucht: Benutzername, Anzeigename, Emoji, Passwort (nur als Hash) und deine Klo-Einträge.</li>
@@ -132,6 +132,133 @@
 <h2>11. Änderungen</h2>
 <p>Ändern sich die App oder die Rechtslage, passen wir diese Erklärung an. Die jeweils aktuelle Fassung findest du immer unter <a href="https://klopost.github.io/datenschutz.html">klopost.github.io/datenschutz.html</a>. Brauchen wir für etwas Neues deine Einwilligung, fragen wir dich vorher in der App.</p>
 
-</main>
-<footer class="lf"><nav><a href="datenschutz.html">🔒 Datenschutz</a><a href="nutzungsbedingungen.html">📜 Nutzungsbedingungen</a><a href="impressum.html">🏛️ Impressum</a><a href="support.html">🛟 Hilfe &amp; Kontakt</a></nav>
-<p>Klopost – Post vom Thron 💩📬 · keine Werbung · keine Tracker · keine Cookies</p></footer></body></html>
+</div><div data-lang-block="en"><h1 class="fred">🔒 Privacy policy</h1><p class="stand">Updated: 29 October 2026</p>
+
+<div class="tldr"><h2>🧻 The short version (for people in a hurry on the throne)</h2><ul>
+<li>We only store what the app needs to work: username, display name, emoji, password (as a hash only) and your toilet entries.</li>
+<li>Your entries are <b>health data</b>. We process them only with your <b>explicit consent</b>. Only you and your confirmed friends can see them.</li>
+<li><b>No ads, no trackers, no analytics, no cookies, no selling data.</b> Also no email address and no location (GPS).</li>
+<li>The database is in the EU (Ireland). The app files come from GitHub Pages. Push notifications travel encrypted through your device's push service (Apple, Google, Mozilla or Microsoft).</li>
+<li>You can <b>download</b> everything (JSON) any time and <b>permanently delete</b> your account and all data: in the app under Friends → ⚙️ Account &amp; legal.</li>
+</ul></div>
+
+<h2>1. Who is responsible</h2>
+<p>Responsible for processing under the General Data Protection Regulation (GDPR):</p>
+<p class="addr"><mark class="ph" title="Placeholder – please fill in">⚠️ [First and last name]</mark><br><mark class="ph" title="Placeholder – please fill in">⚠️ [Street and number, postcode city, country]</mark><br>Email: <mark class="ph" title="Placeholder – please fill in">⚠️ [Email address for contact &amp; privacy]</mark></p>
+<p>There is no data protection officer, because the law doesn't require one. For any privacy question, write to the email address above.</p>
+
+<h2>2. Which data we process</h2>
+<h3>2.1 Your account</h3>
+<ul>
+<li><b>Username</b>: other people find you in search through it.</li>
+<li><b>Display name and avatar emoji</b>: your friends see these. Someone searching for you, or sending you a friend request, only sees username, display name and emoji.</li>
+<li><b>Password</b>: stored only as a cryptographic hash. We don't know your password.</li>
+<li><b>Internal login id</b> in the form <code>username@klo.local</code>: this is <b>not a real email address</b>. Nothing is ever sent to it.</li>
+<li><b>Invite code</b>, time of registration, and the time and version of your consents.</li>
+</ul>
+<h3>2.2 Your toilet entries (health data)</h3>
+<p>An entry contains the time. Optionally: shape, consistency, extras (for example “floater”), push pressure, number of flushes, rating, a rough place category (for example “work”, <b>not a GPS location</b>), your comment, and an automatically generated funny headline. These details can say something about your digestion. They are therefore <b>health data under GDPR Art. 9</b> (more in section 3).</p>
+<h3>2.3 Social features</h3>
+<ul>
+<li>Friendships, open friend requests, your reactions (emojis) on entries, and your blocks.</li>
+<li><b>Reports</b>: if you report an entry or a profile, we store the reason, your optional description, who reported, who was reported, and a copy of the reported content. The copy is evidence for the review.</li>
+</ul>
+<h3>2.4 Push notifications (only if you turn them on)</h3>
+<p>If you turn on push, your browser or device creates a push subscription. We store that subscription's address (a URL at your device maker's push service) and two keys. We encrypt the messages with those keys. The contents (for example “Max just dropped a load 💩”) are <b>end-to-end encrypted</b> (Web Push encryption, RFC 8291). The push service only sees encrypted data, the subscription address, and the time and size.</p>
+<h3>2.5 Technical data</h3>
+<p>When you open the app and on every request to our server, the hosting providers process technically necessary data: IP address, time, address requested, and browser identifier (user agent). That happens in server logs, to deliver the service and to fend off attacks. We don't analyze this data ourselves.</p>
+<h3>2.6 Storage on your device</h3>
+<p>The app doesn't use cookies. In your browser's local storage (localStorage) we keep:</p>
+<ul>
+<li>your login token, so you stay logged in,</li>
+<li>settings (for example flush sound on/off, and your language choice),</li>
+<li>the address of your push subscription,</li>
+<li>an invite code, if there is one.</li>
+</ul>
+<p>The service worker also caches app files so the app starts faster. That storage is strictly necessary for the feature you asked for (§ 25 (2) no. 2 TDDDG). When you log out or delete the account, the account data is removed. You delete the rest in your browser settings (“clear site data”).</p>
+<h3>2.7 What we do <u>not</u> do</h3>
+<p>No ads, no tracking, no analytics or statistics tools, no social-media plugins, no profiles for advertising, and no selling of data. Fonts and code libraries live on our own web space. There is no connection to Google Fonts or third-party CDNs. Leaderboards and badges are calculated in your browser from your entries and your friends' entries. That has no legal or similarly significant effect (no automated decision under GDPR Art. 22).</p>
+
+<h2>3. Health data: your explicit consent</h2>
+<p>We process your toilet entries only on the basis of your <b>explicit consent</b> (GDPR Art. 9 (2) (a) together with Art. 6 (1) (a)). You give it at signup by ticking the box. It covers:</p>
+<ul>
+<li>storing your entries,</li>
+<li>showing your entries to you and to your <b>confirmed friends</b> (feed, leaderboard, push notifications),</li>
+<li>sending an encrypted push to your friends when you log something.</li>
+</ul>
+<p>Other users, search engines and the public do not see your entries.</p>
+<p><b>Withdrawal:</b> you can withdraw your consent at any time for the future (GDPR Art. 7 (3)). To do that, delete individual entries (🗑️ on the entry) or your whole account. Or write to the email address above. Processing until you withdraw stays lawful. Without the consent you can't create entries.</p>
+<p>Klopost is a fun project and <b>not a medical device</b>. We don't diagnose anything and we don't give health advice.</p>
+
+<h2>4. Purposes and legal bases</h2>
+<table class="tbl"><tr><th>Purpose</th><th>Data</th><th>Legal basis</th></tr>
+<tr><td>Account, login, friends, search, reactions, running the app</td><td>Account and social data (2.1, 2.3)</td><td>Contract / use of the service, GDPR Art. 6 (1) (b)</td></tr>
+<tr><td>Store toilet entries and share them with friends</td><td>Entries (2.2)</td><td>Explicit consent, GDPR Art. 9 (2) (a), Art. 6 (1) (a)</td></tr>
+<tr><td>Push notifications</td><td>Push subscription (2.4)</td><td>Consent by turning it on, GDPR Art. 6 (1) (a). You can switch it off any time in the app or in the device settings.</td></tr>
+<tr><td>Security, abuse and spam protection (for example rate limits), server logs</td><td>Technical data (2.5)</td><td>Legitimate interest in a secure service, GDPR Art. 6 (1) (f)</td></tr>
+<tr><td>Reporting, blocking, moderation, swear-word filter</td><td>Reports, blocks, affected content (2.3)</td><td>Legitimate interest in protecting users from illegal and harmful content, GDPR Art. 6 (1) (f); enforcing the terms, GDPR Art. 6 (1) (b)</td></tr>
+<tr><td>Fulfilling your privacy rights (export, deletion)</td><td>all data on your account</td><td>Legal obligation, GDPR Art. 6 (1) (c)</td></tr>
+</table>
+
+<h2>5. Recipients and service providers</h2>
+<h3>5.1 Supabase (database, login, server functions)</h3>
+<p>Supabase, Inc. (USA) runs our database, login and server functions for us as a processor (GDPR Art. 28). Data is stored in the <b>“eu-west-1” data center (Amazon Web Services, Ireland, EU)</b>. Access from the USA (for example by Supabase support or subprocessors) can't be ruled out. Supabase's guarantees apply: a data processing agreement (DPA) with EU standard contractual clauses (GDPR Art. 46). <mark class="ph" title="Placeholder – please fill in">⚠️ [Confirm: DPA with Supabase signed on DD.MM.YYYY]</mark>. Supabase privacy info: <a href="https://supabase.com/privacy" rel="noopener">supabase.com/privacy</a>.</p>
+<h3>5.2 GitHub Pages (delivering the app files)</h3>
+<p>GitHub Pages, a service of GitHub, Inc. (USA, a Microsoft company), delivers the app files (HTML, JavaScript, images). GitHub necessarily processes your IP address and stores it in server logs for security. Your account and toilet data are <b>not</b> at GitHub. For transfers to the USA, GitHub says it relies on the EU-US Data Privacy Framework (adequacy decision, GDPR Art. 45) or on standard contractual clauses. The legal basis is GDPR Art. 6 (1) (f), our legitimate interest in reliable, low-cost hosting. More: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub privacy statement</a>.</p>
+<h3>5.3 Device makers' push services</h3>
+<p>Push notifications are delivered by the push service your browser or device chooses. We can't pick it:</p>
+<ul>
+<li>iPhone/iPad/Safari: Apple Push Notification service (Apple Inc., USA)</li>
+<li>Chrome/Android: Firebase Cloud Messaging (Google LLC, USA)</li>
+<li>Firefox: Mozilla Push Service (Mozilla Corporation, USA)</li>
+<li>Edge/Windows: Windows Push Notification Services (Microsoft Corporation, USA)</li>
+</ul>
+<p>The contents are end-to-end encrypted (see 2.4). The providers only see technical metadata and may be in the USA. Their own privacy policies apply. If you don't turn push on, nothing is sent to these services.</p>
+<h3>5.4 Other users</h3>
+<p>Your confirmed friends see your profile, your entries and your reactions. People who search for you, or who get a request from you, only see username, display name and emoji.</p>
+<h3>5.5 Nobody else</h3>
+<p>Beyond that we only pass data on if the law forces us to (for example an official order).</p>
+
+<h2>6. How long we keep it</h2>
+<ul>
+<li><b>Account, entries, reactions, friendships and blocks</b>: until you delete them or your account. Deleting the account in the app immediately removes the profile, login, all entries, comments, reactions (including other people's reactions on your entries), friendships, requests, blocks and push subscriptions.</li>
+<li><b>Friend requests</b>: until they are accepted, declined or withdrawn.</li>
+<li><b>Push subscriptions</b>: until you turn push off, log out, delete your account, or the push service reports the subscription as invalid.</li>
+<li><b>Reports</b>: until the review is done, then at most 6 months (as evidence if it happens again). If you delete your account, we delete reports you made. From reports about you we remove the copy of your content and the link to your account.</li>
+<li><b>Server logs</b> of the providers: according to their rules, usually a few days.</li>
+<li><b>Backups</b>: if the hosting provider keeps backup copies, deleted data disappears there too when their retention period ends.</li>
+</ul>
+
+<h2>7. Your rights</h2>
+<ul>
+<li><b>Access</b> (GDPR Art. 15) and <b>data portability</b> (Art. 20): in the app under Friends → ⚙️ → “📦 Download my data” you get all your data as a JSON file.</li>
+<li><b>Rectification</b> (Art. 16): you change display name and emoji under “✏️ Edit profile”.</li>
+<li><b>Erasure</b> (Art. 17): individual entries via 🗑️, the whole account via ⚙️ → “🗑️ Delete account”.</li>
+<li><b>Restriction of processing</b> (Art. 18).</li>
+<li><b>Objection</b> (Art. 21) to processing based on legitimate interests, for reasons arising from your particular situation.</li>
+<li><b>Withdrawal of consent</b> (Art. 7 (3)) at any time for the future, see section 3. Push consent: turn push off in the app or in the device settings.</li>
+<li><b>Complaint to a data protection authority</b> (Art. 77), in particular in the EU country where you live. The authority responsible for us is: <mark class="ph" title="Placeholder – please fill in">⚠️ [competent state data protection authority with address/website – depends on where the controller lives]</mark>.</li>
+</ul>
+<p>For anything you can't do directly in the app, an informal message to <mark class="ph" title="Placeholder – please fill in">⚠️ [Email address for contact &amp; privacy]</mark> is enough. So we know the request is from you, please name your username. We may also ask you to confirm from inside the app.</p>
+
+<h2>8. Minimum age</h2>
+<p>Klopost is only allowed <b>from age 16</b>. You confirm that at signup. If we learn an account belongs to someone younger, we delete it.</p>
+
+<h2>9. Security</h2>
+<p>Our safeguards:</p>
+<ul>
+<li>All connections are TLS-encrypted (HTTPS).</li>
+<li>Passwords are stored only as hashes.</li>
+<li>Database access rules (row level security) mean everyone can only read their own data and their friends' data.</li>
+<li>Writing happens only through a checked server function.</li>
+</ul>
+
+<h2>10. Giving data is voluntary</h2>
+<p>You are not legally or contractually required to give us data. Without an account you can't use Klopost, and without the consent in section 3 you can't create entries.</p>
+
+<h2>11. Changes</h2>
+<p>If the app or the law changes, we update this policy. The current version is always at <a href="https://klopost.github.io/datenschutz.html">klopost.github.io/datenschutz.html</a>. If we need your consent for something new, we ask you in the app first.</p>
+
+</div></main>
+<footer class="lf"><nav><a href="datenschutz.html"><span data-lang-block="de">🔒 Datenschutz</span><span data-lang-block="en">🔒 Privacy</span></a><a href="nutzungsbedingungen.html"><span data-lang-block="de">📜 Nutzungsbedingungen</span><span data-lang-block="en">📜 Terms</span></a><a href="impressum.html"><span data-lang-block="de">🏛️ Impressum</span><span data-lang-block="en">🏛️ Legal notice</span></a><a href="support.html"><span data-lang-block="de">🛟 Hilfe &amp; Kontakt</span><span data-lang-block="en">🛟 Help &amp; contact</span></a></nav>
+<p><span data-lang-block="de">Klopost – Post vom Thron 💩📬 · keine Werbung · keine Tracker · keine Cookies</span><span data-lang-block="en">Klopost – Mail from the Throne 💩📬 · no ads · no trackers · no cookies</span></p></footer></body></html>

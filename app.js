@@ -5,6 +5,7 @@ const C = window.KT_CONFIG;
 const sb = supabase.createClient(C.supabaseUrl, C.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "kt-auth" } });
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const t = (k, v) => window.KT_I18N.t(k, v);
 const app = $("#app");
 
 // ---------- Daten-Kataloge ----------
@@ -56,27 +57,68 @@ const EXTRAS = {
   record: { e: "⏱️", n: "Speedrun", x: "Unter 60 Sekunden rein und raus. Weltrekord-verdächtig." },
 };
 const EXTRA_EXCL = { floater: "sinker", sinker: "floater", ghost: "endless", endless: "ghost" };
-const shapeOf = (i) => SHAPES[i] || { e: "💩", n: `Form ${i}`, d: "", x: "", ex: [] };
-const consOf = (i) => CONS[i] || { e: "💩", n: `Stufe ${i}`, x: "", ex: [], h: 5 };
+const shapeOf = (i) => {
+  const s = SHAPES[i];
+  if (!s) return { e: "💩", n: t("shape.fallback", { i }), d: "", x: "", ex: [] };
+  const o = KT_I18N.catalog("shapes", i);
+  return o ? { ...s, n: o.n, d: o.d, x: o.x, ex: o.ex || s.ex } : s;
+};
+const consOf = (i) => {
+  const c = CONS[i];
+  if (!c) return { e: "💩", n: t("cons.fallback", { i }), x: "", ex: [], h: 5 };
+  const o = KT_I18N.catalog("cons", i);
+  return o ? { ...c, n: o.n, x: o.x, ex: o.ex || c.ex } : c;
+};
+const extraOf = (k) => {
+  const x = EXTRAS[k];
+  if (!x) return null;
+  const o = KT_I18N.catalog("extras", k);
+  return o ? { ...x, n: o.n, x: o.x } : x;
+};
 const PLACES = { home: { e: "🏠", n: "Daheim" }, work: { e: "💼", n: "Arbeit" }, bar: { e: "🍻", n: "Kneipe" }, road: { e: "🚂", n: "Unterwegs" }, nature: { e: "🌲", n: "Natur" }, friends: { e: "👀", n: "Bei Freunden" } };
+const placeOf = (k) => {
+  const p = PLACES[k];
+  if (!p) return null;
+  const o = KT_I18N.catalog("places", k);
+  return o ? { ...p, n: o.n } : p;
+};
+const PRESS = [
+  { e: "😌", n: "Federleicht – rausgeflutscht 🪶" },
+  { e: "🙂", n: "Entspannt, kleines Schnaufen" },
+  { e: "😤", n: "Ordentlich gedrückt" },
+  { e: "🍅", n: "Tomatenkopf!" },
+  { e: "🤰", n: "Presswehen. Respekt." },
+];
+const pressInfo = (p) => {
+  const i = p < 15 ? 0 : p < 40 ? 1 : p < 65 ? 2 : p < 85 ? 3 : 4;
+  const base = PRESS[i];
+  const o = KT_I18N.catalog("press", i);
+  return o?.n ? { e: base.e, n: o.n } : base;
+};
 const REACTS = ["💩", "🔥", "👏", "😂", "🤢", "🏆"];
 const AVATARS = ["💩","🦄","🐻","🐸","🦊","🐷","🐵","🐼","🦖","👽","🤖","🤡","👑","🐙","🦆","🐔","🧻","🚽","🍑","🌶️","😎","🥸","🧙","🐌"];
 const AVA_BG = ["#4CC9F0","#FFD23F","#3DDC97","#FF5D8F","#FF8A3D","#9B5DE5","#B8F2E6","#FFB5C2"];
 const avaBg = (id) => AVA_BG[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVA_BG.length];
-const pressInfo = (p) => p < 15 ? { e: "😌", n: "Federleicht – rausgeflutscht 🪶" } : p < 40 ? { e: "🙂", n: "Entspannt, kleines Schnaufen" } : p < 65 ? { e: "😤", n: "Ordentlich gedrückt" } : p < 85 ? { e: "🍅", n: "Tomatenkopf!" } : { e: "🤰", n: "Presswehen. Respekt." };
 const COMMENT_PH = ["Letzte Worte?", "Wie war's? Sei ehrlich …", "Grüße an die Kanalisation", "Was hast du gestern gegessen?!", "Eine Botschaft an die Nachwelt …"];
+const commentPlaceholder = () => {
+  const list = KT_I18N.catalog("comments") || COMMENT_PH;
+  return list[Math.floor(Math.random() * list.length)];
+};
 
 const LEGAL_BASE = "https://klopost.github.io/";
-const LEGAL = [["datenschutz.html", "🔒 Datenschutz"], ["nutzungsbedingungen.html", "📜 Nutzungsbedingungen"], ["impressum.html", "🏛️ Impressum"], ["support.html", "🛟 Hilfe & Kontakt"]];
-const legalLinks = (cls = "legal-links") => `<nav class="${cls}">${LEGAL.map(([h, t]) => `<a href="${LEGAL_BASE}${h}" target="_blank" rel="noopener">${t}</a>`).join("")}</nav>`;
-const CONSENT_HTML = `
-  <label class="cbx"><input type="checkbox" name="c_age" required><span>Ich bin <b>mindestens 16 Jahre</b> alt. 🔞</span></label>
-  <label class="cbx"><input type="checkbox" name="c_terms" required><span>Ich akzeptiere die <a href="${LEGAL_BASE}nutzungsbedingungen.html" target="_blank" rel="noopener">Nutzungsbedingungen &amp; Community-Regeln</a> und habe die <a href="${LEGAL_BASE}datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a> gelesen.</span></label>
-  <label class="cbx"><input type="checkbox" name="c_health" required><span>Ich willige <b>ausdrücklich</b> ein, dass Klopost meine Klo-Einträge (das sind <b>Gesundheitsdaten</b>, Art. 9 DSGVO) speichert und meinen Freunden zeigt. Widerruf jederzeit: Einträge oder Konto löschen.</span></label>`;
+const LEGAL = [["datenschutz.html", "legal.privacy"], ["nutzungsbedingungen.html", "legal.terms"], ["impressum.html", "legal.imprint"], ["support.html", "legal.help"]];
+const legalLinks = (cls = "legal-links") => `<nav class="${cls}">${LEGAL.map(([h, k]) => `<a href="${LEGAL_BASE}${h}" target="_blank" rel="noopener">${t(k)}</a>`).join("")}</nav>`;
+const consentHTML = () => {
+  const link = (href, key) => `<a href="${href}" target="_blank" rel="noopener">${t(key)}</a>`;
+  return `
+  <label class="cbx"><input type="checkbox" name="c_age" required><span>${t("consent.age")}</span></label>
+  <label class="cbx"><input type="checkbox" name="c_terms" required><span>${t("consent.terms", { terms: link(LEGAL_BASE + "nutzungsbedingungen.html", "consent.termsLink"), privacy: link(LEGAL_BASE + "datenschutz.html", "consent.privacyLink") })}</span></label>
+  <label class="cbx"><input type="checkbox" name="c_health" required><span>${t("consent.health")}</span></label>`;
+};
 const readConsent = (root) => ({ age: !!root.querySelector('[name="c_age"]')?.checked, terms: !!root.querySelector('[name="c_terms"]')?.checked, health: !!root.querySelector('[name="c_health"]')?.checked });
 function openSheet(html, cls = "") {
   const bd = document.createElement("div"); bd.className = "backdrop";
-  const sh = document.createElement("div"); sh.className = "sheet " + cls; sh.innerHTML = `<div class="grab"></div>${html}`;
+  const sh = document.createElement("div"); sh.className = "sheet " + cls; sh.innerHTML = `<div class="sheet-bar"><div class="grab"></div>${KT_I18N.toggleHTML()}</div>${html}`;
   document.body.append(bd, sh);
   const close = () => { bd.remove(); sh.remove(); }; bd.onclick = close;
   sh.querySelectorAll("[data-close]").forEach((b) => b.onclick = close);
@@ -97,7 +139,7 @@ async function fn(action, body = {}) {
     body: JSON.stringify({ action, ...body }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Fehler ${r.status}`);
+  if (!r.ok) throw new Error(j.error || t("err.http", { status: r.status }));
   return j;
 }
 function toast(msg, ms = 3200) {
@@ -106,14 +148,15 @@ function toast(msg, ms = 3200) {
 }
 function rel(ts) {
   const d = new Date(ts), s = (Date.now() - d) / 1000;
-  if (s < 45) return "gerade eben";
-  if (s < 3600) return `vor ${Math.round(s / 60)} Min.`;
-  if (s < 6 * 3600) return `vor ${Math.round(s / 3600)} Std.`;
+  if (s < 45) return t("rel.now");
+  if (s < 3600) return t("rel.min", { n: Math.round(s / 60) });
+  if (s < 6 * 3600) return t("rel.hr", { n: Math.round(s / 3600) });
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const hm = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  if (d >= today) return `heute, ${hm}`;
-  if (d >= today - 864e5) return `gestern, ${hm}`;
-  return d.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" }) + `, ${hm}`;
+  const loc = KT_I18N.lang === "en" ? "en-US" : "de-DE";
+  const hm = d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
+  if (d >= today) return t("rel.today", { hm });
+  if (d >= today - 864e5) return t("rel.yday", { hm });
+  return d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" }) + `, ${hm}`;
 }
 const dayKey = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 function streak(logs) {
@@ -177,7 +220,11 @@ function badges(logs, friendsCount) {
   const places = new Set(logs.map((l) => l.place).filter(Boolean));
   const ms = maxStreak(logs);
   const cnt = (f) => logs.filter(f).length;
-  const B = (id, e, n, d, cur, goal) => ({ id, e, n, d, cur: Math.min(cur, goal), goal, done: cur >= goal });
+  const B = (id, e, n, d, cur, goal) => {
+    const o = KT_I18N.catalog("badges", id);
+    if (o) { n = o.n; d = o.d; }
+    return { id, e, n, d, cur: Math.min(cur, goal), goal, done: cur >= goal };
+  };
   return [
     B("first", "🐣", "Jungfernfahrt", "Erster Eintrag", logs.length, 1),
     B("ten", "🪑", "Stammgast", "10 Einträge", logs.length, 10),
@@ -214,35 +261,61 @@ function badges(logs, friendsCount) {
 }
 
 // ---------- Auth-Screen ----------
-async function renderAuth(mode = "register") {
+function readAuthForm() {
+  const f = $("#authf");
+  if (!f) return null;
+  return {
+    mode: document.querySelector(".tabs button.on")?.dataset.m || "login",
+    username: f.username?.value || "",
+    password: f.password?.value || "",
+    display: f.display?.value || "",
+    ava: document.querySelector(".emoji-grid button.on")?.dataset.a || null,
+    age: !!f.querySelector('[name="c_age"]')?.checked,
+    terms: !!f.querySelector('[name="c_terms"]')?.checked,
+    health: !!f.querySelector('[name="c_health"]')?.checked,
+  };
+}
+async function renderAuth(mode = "register", prefill) {
   stopPoll();
+  if (prefill?.mode) mode = prefill.mode;
   let inviter = null;
   if (pendingInvite()) { try { inviter = await fn("invite_info", { code: pendingInvite() }); } catch { localStorage.removeItem("kt-invite"); } }
-  let ava = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+  let ava = prefill?.ava || AVATARS[Math.floor(Math.random() * AVATARS.length)];
+  const userVal = esc(prefill?.username || ""), passVal = esc(prefill?.password || ""), dispVal = esc(prefill?.display || "");
   app.innerHTML = `
   <div class="auth">
-    <div class="logo"><img class="applogo" src="icons/logo.svg" alt="Klopost-Logo" width="104" height="104"><h1 class="fred">Klo<span>post</span></h1></div>
-    <p class="tagline">Post vom Thron 📬 Du warst scheißen?<br><b>Alle deine Freunde kriegen Post. Sofort.</b> 📣</p>
-    ${inviter ? `<div class="invite-banner"><div class="big">${esc(inviter.emoji)}</div><div><b>${esc(inviter.display_name)}</b> lädt dich in den Klo-Kreis ein!<div class="muted" style="font-size:14px">Registrier dich oder melde dich an – ihr seid sofort befreundet.</div></div></div>` : ""}
-    <div class="tabs"><button data-m="register" class="${mode === "register" ? "on" : ""}">Neu hier</button><button data-m="login" class="${mode === "login" ? "on" : ""}">Anmelden</button></div>
+    <div class="auth-tools">${KT_I18N.toggleHTML()}</div>
+    <div class="logo"><img class="applogo" src="icons/logo.svg" alt="${t("alt.logo")}" width="104" height="104"><h1 class="fred">Klo<span>post</span></h1></div>
+    <p class="tagline">${t("auth.tagline")}</p>
+    ${inviter ? `<div class="invite-banner"><div class="big">${esc(inviter.emoji)}</div><div><b>${esc(inviter.display_name)}</b> ${t("auth.invited")}<div class="muted" style="font-size:14px">${t("auth.invitedSub")}</div></div></div>` : ""}
+    <div class="tabs"><button data-m="register" class="${mode === "register" ? "on" : ""}">${t("auth.tabNew")}</button><button data-m="login" class="${mode === "login" ? "on" : ""}">${t("auth.tabLogin")}</button></div>
     <form id="authf" class="card" autocomplete="on">
-      <label class="f">Benutzername</label>
-      <input class="inp" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="z. B. thronkoenig" required minlength="3" maxlength="20">
+      <label class="f">${t("auth.user")}</label>
+      <input class="inp" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${t("auth.userPh")}" value="${userVal}" required minlength="3" maxlength="20">
       ${mode === "register" ? `
-      <label class="f">Anzeigename (sehen deine Freunde)</label>
-      <input class="inp" name="display" maxlength="24" placeholder="z. B. Sascha">
-      <label class="f">Dein Avatar</label>
+      <label class="f">${t("auth.display")}</label>
+      <input class="inp" name="display" maxlength="24" placeholder="${t("auth.displayPh")}" value="${dispVal}">
+      <label class="f">${t("auth.avatar")}</label>
       <div class="emoji-grid">${AVATARS.map((a) => `<button type="button" data-a="${a}" class="${a === ava ? "on" : ""}">${a}</button>`).join("")}</div>` : ""}
-      <label class="f">Passwort</label>
-      <input class="inp" name="password" type="password" autocomplete="${mode === "register" ? "new-password" : "current-password"}" placeholder="mind. 6 Zeichen" required minlength="6">
-      ${mode === "register" ? `<div class="consents">${CONSENT_HTML}</div>` : ""}
+      <label class="f">${t("auth.pass")}</label>
+      <input class="inp" name="password" type="password" autocomplete="${mode === "register" ? "new-password" : "current-password"}" placeholder="${t("auth.passPh")}" value="${passVal}" required minlength="6">
+      ${mode === "register" ? `<div class="consents">${consentHTML()}</div>` : ""}
       <div class="err" id="aerr"></div>
-      <button class="btn pink block" type="submit">${mode === "register" ? "Konto anlegen 🚀" : "Rein da! 🚪"}</button>
+      <button class="btn pink block" type="submit">${mode === "register" ? t("auth.submitNew") : t("auth.submitLogin")}</button>
     </form>
-    <p class="fineprint muted">Keine E-Mail nötig. Nur Benutzername & Passwort. Keine Werbung, keine Tracker. 🚫📈<br>Kein Arzt, keine Diagnose – nur <b>Klatsch &amp; Tratsch</b>. 😂 Ab 16.</p>
+    <p class="fineprint muted">${t("auth.fine")}</p>
     ${legalLinks()}
   </div>`;
-  app.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => renderAuth(b.dataset.m));
+  if (prefill && mode === "register") {
+    const age = app.querySelector('[name="c_age"]'); if (age) age.checked = !!prefill.age;
+    const terms = app.querySelector('[name="c_terms"]'); if (terms) terms.checked = !!prefill.terms;
+    const health = app.querySelector('[name="c_health"]'); if (health) health.checked = !!prefill.health;
+  }
+  app.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+    const snap = readAuthForm() || {};
+    snap.mode = b.dataset.m;
+    renderAuth(b.dataset.m, snap);
+  });
   app.querySelectorAll(".emoji-grid button").forEach((b) => b.onclick = () => { ava = b.dataset.a; app.querySelectorAll(".emoji-grid button").forEach((x) => x.classList.toggle("on", x === b)); });
   $("#authf").onsubmit = async (ev) => {
     ev.preventDefault();
@@ -252,12 +325,12 @@ async function renderAuth(mode = "register") {
     try {
       if (mode === "register") {
         const consent = readConsent(ev.target);
-        if (!consent.age) throw new Error("Klopost ist erst ab 16 Jahren 🔞");
-        if (!consent.terms || !consent.health) throw new Error("Bitte die Häkchen zu Nutzungsbedingungen, Datenschutz und Klo-Daten setzen 📜");
+        if (!consent.age) throw new Error(t("err.age"));
+        if (!consent.terms || !consent.health) throw new Error(t("err.consent"));
         await fn("signup", { username, password, display_name: String(f.get("display") || "").trim() || username, emoji: ava, consent });
       }
       const { error } = await sb.auth.signInWithPassword({ email: `${username}@${C.emailDomain}`, password });
-      if (error) throw new Error(/invalid/i.test(error.message) ? "Benutzername oder Passwort falsch 🙈" : error.message);
+      if (error) throw new Error(/invalid/i.test(error.message) ? t("err.login") : error.message);
       await start();
     } catch (e) { $("#aerr").textContent = e.message; btn.disabled = false; }
   };
@@ -293,8 +366,8 @@ async function start() {
     const code = pendingInvite(); localStorage.removeItem("kt-invite");
     try {
       const r = await fn("accept_invite", { code });
-      if (r.self) toast("Das ist dein eigener Einladungslink 😄 Schick ihn an Freunde!");
-      else { toast(`🤝 Du und ${r.friend.emoji} ${r.friend.display_name} seid jetzt Klo-Kumpels!`, 4500); rain(["🤝", "💩", "🎉"], 30); await load(); }
+      if (r.self) toast(t("toast.ownLink"));
+      else { toast(t("toast.buddies", { emoji: r.friend.emoji, name: r.friend.display_name }), 4500); rain(["🤝", "💩", "🎉"], 30); await load(); }
     } catch (e) { toast(e.message); }
   }
   const h = location.hash;
@@ -310,14 +383,15 @@ async function start() {
 function renderShell() {
   app.innerHTML = `
   <header class="top"><img class="hlogo" src="icons/mark.svg" alt="" width="38" height="38"><h1 class="fred">Klo<span>post</span></h1><div class="spacer"></div>
-    <button class="bell" id="bell" title="Push-Benachrichtigungen">🔔</button></header>
+    ${KT_I18N.toggleHTML()}
+    <button class="bell" id="bell" title="${t("bell.title")}">🔔</button></header>
   <main class="view" id="view"></main>
   <nav class="nav">
-    <button data-t="feed"><span>📰</span>Feed</button>
-    <button data-t="rank"><span>🏆</span>Rangliste</button>
-    <button class="fab" id="fab" aria-label="Ich war scheißen">💩</button>
-    <button data-t="badges"><span>🎖️</span>Erfolge</button>
-    <button data-t="me" id="navme"><span>${esc(S.me.emoji)}</span>Freunde<i class="nbadge" id="nbadge" hidden></i></button>
+    <button data-t="feed"><span>📰</span>${t("nav.feed")}</button>
+    <button data-t="rank"><span>🏆</span>${t("nav.rank")}</button>
+    <button class="fab" id="fab" aria-label="${t("nav.fab")}">💩</button>
+    <button data-t="badges"><span>🎖️</span>${t("nav.badges")}</button>
+    <button data-t="me" id="navme"><span>${esc(S.me.emoji)}</span>${t("nav.friends")}<i class="nbadge" id="nbadge" hidden></i></button>
   </nav>`;
   app.querySelectorAll(".nav [data-t]").forEach((b) => b.onclick = () => { S.tab = b.dataset.t; renderView(); window.scrollTo({ top: 0, behavior: "smooth" }); });
   $("#fab").onclick = () => openLogSheet();
@@ -339,41 +413,42 @@ function renderView() {
 function viewFeed(v) {
   const mine = myLogs(), last = mine[0], st = streak(mine);
   const today = mine.filter((l) => dayKey(l.created_at) === dayKey(Date.now())).length;
-  const status = !last ? "Du hast noch nie gemeldet. Zeit für dein Debüt! 🎬"
-    : (Date.now() - new Date(last.created_at)) < 36e5 ? `Letzter Besuch ${rel(last.created_at)} – frisch erleichtert ✨`
-    : `Letzter Besuch ${rel(last.created_at)}`;
+  const when = last ? rel(last.created_at) : "";
+  const status = !last ? t("feed.debut")
+    : (Date.now() - new Date(last.created_at)) < 36e5 ? t("feed.fresh", { when })
+    : t("feed.last", { when });
   v.innerHTML = `
   <section class="card hero">
     <div class="status muted">${esc(status)}</div>
-    <h2>${today ? "Nochmal? Respekt. 😳" : "Schon geliefert heute?"}</h2>
-    <button class="bigbtn" id="big"><span class="p">💩</span><span class="t">Ich war scheißen!</span></button>
+    <h2>${today ? t("feed.again") : t("feed.todayQ")}</h2>
+    <button class="bigbtn" id="big"><span class="p">💩</span><span class="t">${t("feed.go")}</span></button>
     <div class="hero-stats">
-      <span class="pill">🔥 ${st} ${st === 1 ? "Tag" : "Tage"} Streak</span>
-      <span class="pill">📅 heute ${today}×</span>
-      <span class="pill">🧻 gesamt ${mine.length}</span>
+      <span class="pill">${t(st === 1 ? "feed.streak1" : "feed.streak", { n: st })}</span>
+      <span class="pill">${t("feed.todayN", { n: today })}</span>
+      <span class="pill">${t("feed.total", { n: mine.length })}</span>
     </div>
-    <div class="quick"><a href="#" class="link" id="quick">⚡ Schnellmeldung ohne Details</a></div>
+    <div class="quick"><a href="#" class="link" id="quick">${t("feed.quick")}</a></div>
   </section>
-  <div class="section-title"><h3>📬 Thron-Post</h3><span class="muted" style="font-size:13px">${S.friends.length} ${S.friends.length === 1 ? "Freund" : "Freunde"} schauen zu</span></div>
+  <div class="section-title"><h3>${t("feed.throne")}</h3><span class="muted" style="font-size:13px">${t(S.friends.length === 1 ? "feed.watch1" : "feed.watch", { n: S.friends.length })}</span></div>
   <div id="feed"></div>`;
   $("#big").onclick = () => openLogSheet();
   $("#quick").onclick = (e) => { e.preventDefault(); submitLog({}); };
   const feed = $("#feed");
-  if (!S.friends.length) feed.insertAdjacentHTML("beforeend", `<div class="card empty" style="margin-bottom:14px;background:var(--mint)"><div class="big">🦗</div><h3>Ganz schön einsam hier …</h3><p class="muted">Lade Freunde ein, damit sie mitbekommen, wann du auf dem Thron warst!</p><button class="btn white" id="inv0">📨 Freunde einladen</button></div>`);
-  if (!S.logs.length) feed.insertAdjacentHTML("beforeend", `<div class="card empty"><div class="big">🚽</div><p class="muted">Noch keine Meldungen. Sei der/die Erste!</p></div>`);
+  if (!S.friends.length) feed.insertAdjacentHTML("beforeend", `<div class="card empty" style="margin-bottom:14px;background:var(--mint)"><div class="big">🦗</div><h3>${t("feed.lonelyT")}</h3><p class="muted">${t("feed.lonely")}</p><button class="btn white" id="inv0">${t("feed.invite")}</button></div>`);
+  if (!S.logs.length) feed.insertAdjacentHTML("beforeend", `<div class="card empty"><div class="big">🚽</div><p class="muted">${t("feed.empty")}</p></div>`);
   feed.insertAdjacentHTML("beforeend", S.logs.slice(0, 80).map(postHTML).join(""));
   $("#inv0") && ($("#inv0").onclick = shareInvite);
   bindPosts(feed);
 }
 function postHTML(l) {
-  const p = S.profiles[l.user_id] || { emoji: "👻", display_name: "Unbekannt" };
+  const p = S.profiles[l.user_id] || { emoji: "👻", display_name: t("post.unknown") };
   const isMe = l.user_id === S.me.id;
   const chips = [];
   if (l.shape) { const f = shapeOf(l.shape); chips.push(`<button class="chip tip" data-tip="${esc(`${f.e} ${f.n}: ${f.x}${f.ex?.length ? ` – ${f.ex[0]}` : ""}`)}">${f.e} ${f.n}</button>`); }
   if (l.consistency) { const c = consOf(l.consistency); chips.push(`<button class="chip tip" data-tip="${esc(`${c.e} ${c.n}: ${c.x}${c.ex?.length ? ` – ${c.ex[0]}` : ""}`)}">${c.e} ${c.n}</button>`); }
-  (l.extras || []).forEach((k) => { const x = EXTRAS[k]; if (x) chips.push(`<button class="chip tip xtra" data-tip="${esc(`${x.e} ${x.n}: ${x.x}`)}">${x.e} ${x.n}</button>`); });
-  if (l.flushes != null) chips.push(`<span class="chip">🚽 ${l.flushes}× gespült</span>`);
-  if (l.place && PLACES[l.place]) chips.push(`<span class="chip">${PLACES[l.place].e} ${PLACES[l.place].n}</span>`);
+  (l.extras || []).forEach((k) => { const x = extraOf(k); if (x) chips.push(`<button class="chip tip xtra" data-tip="${esc(`${x.e} ${x.n}: ${x.x}`)}">${x.e} ${esc(x.n)}</button>`); });
+  if (l.flushes != null) chips.push(`<span class="chip">🚽 ${t("post.flushed", { n: l.flushes })}</span>`);
+  if (l.place && placeOf(l.place)) { const pl = placeOf(l.place); chips.push(`<span class="chip">${pl.e} ${esc(pl.n)}</span>`); }
   if (l.rating) chips.push(`<span class="chip">${"💩".repeat(l.rating)}<span style="opacity:.25">${"💩".repeat(5 - l.rating)}</span></span>`);
   const rs = S.reacts.filter((r) => r.log_id === l.id);
   const reacts = REACTS.map((e) => {
@@ -382,12 +457,12 @@ function postHTML(l) {
     return `<button data-r="${e}" data-l="${l.id}" class="${on ? "on" : ""}" title="${esc(who)}">${e}${n ? `<b>${n}</b>` : ""}</button>`;
   }).join("");
   return `<article class="card post" id="log-${l.id}">
-    <div class="who">${avaHTML(p)}<div><div class="name">${esc(p.display_name)}${isMe ? " <span class='muted' style='font-size:13px'>(du)</span>" : ""}</div><div class="time">🕒 ${rel(l.created_at)}</div></div>
-      ${isMe ? `<button class="del" data-del="${l.id}" title="Löschen">🗑️</button>` : `<button class="del more" data-pmenu="${l.id}" title="Melden / Blockieren" aria-label="Melden oder blockieren">⋯</button>`}</div>
-    <div class="headline">${esc(l.headline || `${p.display_name} war scheißen 💩`)}</div>
+    <div class="who">${avaHTML(p)}<div><div class="name">${esc(p.display_name)}${isMe ? ` <span class='muted' style='font-size:13px'>${t("post.you")}</span>` : ""}</div><div class="time">🕒 ${rel(l.created_at)}</div></div>
+      ${isMe ? `<button class="del" data-del="${l.id}" title="${t("post.delete")}">🗑️</button>` : `<button class="del more" data-pmenu="${l.id}" title="${t("post.more")}" aria-label="${t("post.moreAria")}">⋯</button>`}</div>
+    <div class="headline">${esc(l.headline || t("post.fallback", { name: p.display_name }))}</div>
     ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
-    ${l.pressure != null ? `<div class="pbar"><i style="width:${Math.max(4, l.pressure)}%"></i></div><div class="plabel">Druck beim Abgang: ${pressInfo(l.pressure).e} ${pressInfo(l.pressure).n} (${l.pressure}%)</div>` : ""}
-    ${l.comment ? `<div class="comment">„${esc(l.comment)}“</div>` : ""}
+    ${l.pressure != null ? `<div class="pbar"><i style="width:${Math.max(4, l.pressure)}%"></i></div><div class="plabel">${t("post.pressure", { e: pressInfo(l.pressure).e, n: pressInfo(l.pressure).n, p: l.pressure })}</div>` : ""}
+    ${l.comment ? `<div class="comment">${t("looks.item", { x: esc(l.comment) })}</div>` : ""}
     <div class="reacts">${reacts}</div>
   </article>`;
 }
@@ -403,7 +478,7 @@ function bindPosts(root) {
     try { await fn("react", { log_id: logId, emoji }); } catch (e) { toast(e.message); }
   });
   root.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
-    if (!confirm("Diesen Eintrag wirklich runterspülen? 🚽")) return;
+    if (!confirm(t("post.confirmDel"))) return;
     await fn("delete_log", { log_id: +b.dataset.del }).catch((e) => toast(e.message));
     S.logs = S.logs.filter((l) => l.id !== +b.dataset.del); renderView();
   });
@@ -429,51 +504,51 @@ function focusLog(id) {
 }
 
 // ---------- Eintrag-Sheet ----------
-const shapeCard = (s, i) => `<button class="shape${s.s ? " special" : ""}" data-shape="${i}"><span class="e">${s.e}</span><b>${s.n}</b><small>${s.d}</small><span class="n">${s.s ? "Spezial" : `Typ ${i}`}</span></button>`;
-const exHTML = (ex) => ex?.length ? `<div class="ex">Sieht aus ${ex.map((x) => `<i>„${esc(x)}“</i>`).join(" · ")}</div>` : "";
-const hardHTML = (h) => `<span class="hard" title="Härte ${h}/10"><i style="width:${h * 10}%"></i></span>`;
+const shapeCard = (i) => { const s = shapeOf(i); return `<button class="shape${s.s ? " special" : ""}" data-shape="${i}"><span class="e">${s.e}</span><b>${esc(s.n)}</b><small>${esc(s.d)}</small><span class="n">${s.s ? t("shape.special") : t("shape.type", { i })}</span></button>`; };
+const exHTML = (ex) => ex?.length ? `<div class="ex">${t("looks.lead")} ${ex.map((x) => `<i>${t("looks.item", { x: esc(x) })}</i>`).join(" · ")}</div>` : "";
+const hardHTML = (h) => `<span class="hard" title="${t("hard.title", { h })}"><i style="width:${h * 10}%"></i></span>`;
 const explainHTML = (o, tag) => `<div class="xh"><span class="xe">${o.e}</span><b>${esc(o.n)}</b><span class="tag">${tag}</span></div><div>${esc(o.x)}</div>${exHTML(o.ex)}`;
 function openLegend(kind, onPick) {
-  const items = kind === "shape" ? SHAPES.map((s, i) => [s, i]).filter(([s]) => s) : CONS_ORDER.map((i) => [CONS[i], i]);
+  const items = kind === "shape" ? SHAPES.map((s, i) => [s && shapeOf(i), i]).filter(([s]) => s) : CONS_ORDER.map((i) => [consOf(i), i]);
   const bd = document.createElement("div"); bd.className = "backdrop"; bd.style.zIndex = 60;
   const m = document.createElement("div"); m.className = "card legend";
-  m.innerHTML = `<div class="lg-head"><h3>${kind === "shape" ? "💩 Formen-Lexikon" : "🧪 Konsistenz-Skala"}</h3><button class="x" aria-label="Schließen">✕</button></div>
-    <p class="muted" style="margin:0 0 8px;font-size:14px">${kind === "shape" ? "Typ 1–7 nach der Bristol-Stuhlformen-Skala (1 = hart, 4 = ideal, 7 = flüssig) – plus unsere Sonderformen." : "Von steinhart bis flüssig. Tippe zum Auswählen."}</p>
-    <div class="lg-list">${items.map(([o, i]) => `<button class="lg-item" data-pick="${i}"><span class="xe">${o.e}</span><div><div class="xh"><b>${esc(o.n)}</b><span class="tag">${kind === "shape" ? (o.s ? "Spezial" : `Typ ${i}`) : hardHTML(o.h)}</span></div><div class="lg-d">${esc(o.x)}</div>${exHTML(o.ex)}</div></button>`).join("")}</div>`;
+  m.innerHTML = `<div class="lg-head"><h3>${kind === "shape" ? t("legend.shape") : t("legend.cons")}</h3><div class="row">${KT_I18N.toggleHTML()}<button class="x" aria-label="${t("close")}">✕</button></div></div>
+    <p class="muted" style="margin:0 0 8px;font-size:14px">${kind === "shape" ? t("legend.shapeIntro") : t("legend.consIntro")}</p>
+    <div class="lg-list">${items.map(([o, i]) => `<button class="lg-item" data-pick="${i}"><span class="xe">${o.e}</span><div><div class="xh"><b>${esc(o.n)}</b><span class="tag">${kind === "shape" ? (o.s ? t("shape.special") : t("shape.type", { i })) : hardHTML(o.h)}</span></div><div class="lg-d">${esc(o.x)}</div>${exHTML(o.ex)}</div></button>`).join("")}</div>`;
   document.body.append(bd, m);
   const close = () => { bd.remove(); m.remove(); };
   bd.onclick = close; $(".x", m).onclick = close;
   m.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => { onPick(+b.dataset.pick); close(); });
 }
-function openLogSheet() {
-  const d = S.draft = { shape: null, consistency: null, extras: [], pressure: 35, pressureSet: false, flushes: 1, flushSet: false, place: null, rating: null, comment: "" };
+function openLogSheet(keep) {
+  const d = S.draft = keep && S.draft ? S.draft : { shape: null, consistency: null, extras: [], pressure: 35, pressureSet: false, flushes: 1, flushSet: false, place: null, rating: null, comment: "" };
   const bd = document.createElement("div"); bd.className = "backdrop";
   const sh = document.createElement("div"); sh.className = "sheet";
-  sh.innerHTML = `<div class="grab"></div>
-    <h2>Bericht vom Thron 👑</h2>
-    <p class="sub muted">Alles optional. Aber deine Freunde wollen Details. 😏</p>
-    <div class="q"><h4>Form <button type="button" class="info-btn" data-legend="shape">ℹ️ Alle Formen erklärt</button></h4>
-      <div class="grp-l">Bristol-Klassiker <small>Typ 1 = hart · Typ 7 = flüssig</small></div>
-      <div class="shapes">${SHAPES.map((s, i) => s && !s.s ? shapeCard(s, i) : "").join("")}</div>
-      <div class="grp-l">Sonderformen ✨ <small>für besondere Momente</small></div>
-      <div class="shapes">${SHAPES.map((s, i) => s && s.s ? shapeCard(s, i) : "").join("")}</div>
-      <div class="explain" id="shape-x"><span class="muted">👆 Tippe eine Form an – hier erfährst du, was sie über dich verrät.</span></div></div>
-    <div class="q"><h4>Konsistenz <button type="button" class="info-btn" data-legend="cons">ℹ️ Legende</button></h4>
-      <div class="cons-scale"><span>🧱 steinhart</span><span>flüssig 🌊</span></div>
-      <div class="opts cons">${CONS_ORDER.map((i) => `<button class="opt" data-cons="${i}">${CONS[i].e} ${CONS[i].n}</button>`).join("")}</div>
-      <div class="explain" id="cons-x"><span class="muted">👆 Wähle eine Konsistenz – mit Vergleich aus der Küche.</span></div></div>
-    <div class="q"><h4>Besondere Vorkommnisse <small>Mehrfachauswahl</small></h4>
-      <div class="opts">${Object.entries(EXTRAS).map(([k, x]) => `<button class="opt" data-extra="${k}">${x.e} ${x.n}</button>`).join("")}</div>
-      <div class="explain" id="extra-x"><span class="muted">Schwimmer, Kleber, Biowaffe? Erzähl alles. 🕵️</span></div></div>
-    <div class="q"><h4>Nötiger Druck beim Abgang <small id="pval">nicht angegeben</small></h4>
-      <div class="press"><div class="face" id="pface">😌</div><div class="lbl" id="plbl">Schieb den Regler 👇</div><input type="range" min="0" max="100" value="35" id="prange"></div></div>
-    <div class="q"><h4>Spülungen</h4>
-      <div class="stepper"><button id="fm">−</button><div class="num" id="fnum">1</div><button id="fp">+</button><div class="toilets" id="ftxt"></div></div></div>
-    <div class="q"><h4>Wo?</h4><div class="opts">${Object.entries(PLACES).map(([k, p]) => `<button class="opt" data-place="${k}">${p.e} ${p.n}</button>`).join("")}</div></div>
-    <div class="q"><h4>Gesamtbewertung</h4><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}">💩</button>`).join("")}</div></div>
-    <div class="q"><h4>Kommentar <small>max. 200 Zeichen</small></h4><input class="inp" id="cmt" maxlength="200" placeholder="${COMMENT_PH[Math.floor(Math.random() * COMMENT_PH.length)]}"></div>
-    <div class="sheet-actions"><button class="btn pink block" id="send">📣 Abschicken & alle informieren</button>
-      <div style="text-align:center;margin-top:10px"><a href="#" class="link" id="cancel">Abbrechen</a></div></div>`;
+  sh.innerHTML = `<div class="sheet-bar"><div class="grab"></div>${KT_I18N.toggleHTML()}</div>
+    <h2>${t("log.title")}</h2>
+    <p class="sub muted">${t("log.sub")}</p>
+    <div class="q"><h4>${t("log.shape")} <button type="button" class="info-btn" data-legend="shape">${t("log.shapeInfo")}</button></h4>
+      <div class="grp-l">${t("log.bristol")} <small>${t("log.bristolSub")}</small></div>
+      <div class="shapes">${SHAPES.map((s, i) => s && !s.s ? shapeCard(i) : "").join("")}</div>
+      <div class="grp-l">${t("log.special")} <small>${t("log.specialSub")}</small></div>
+      <div class="shapes">${SHAPES.map((s, i) => s && s.s ? shapeCard(i) : "").join("")}</div>
+      <div class="explain" id="shape-x"></div></div>
+    <div class="q"><h4>${t("log.cons")} <button type="button" class="info-btn" data-legend="cons">${t("log.consInfo")}</button></h4>
+      <div class="cons-scale"><span>${t("log.hard")}</span><span>${t("log.liquid")}</span></div>
+      <div class="opts cons">${CONS_ORDER.map((i) => { const c = consOf(i); return `<button class="opt" data-cons="${i}">${c.e} ${esc(c.n)}</button>`; }).join("")}</div>
+      <div class="explain" id="cons-x"></div></div>
+    <div class="q"><h4>${t("log.extras")} <small>${t("log.extrasSub")}</small></h4>
+      <div class="opts">${Object.keys(EXTRAS).map((k) => { const x = extraOf(k); return `<button class="opt" data-extra="${k}">${x.e} ${esc(x.n)}</button>`; }).join("")}</div>
+      <div class="explain" id="extra-x"></div></div>
+    <div class="q"><h4>${t("log.press")} <small id="pval">${t("log.pressUnset")}</small></h4>
+      <div class="press"><div class="face" id="pface">😌</div><div class="lbl" id="plbl">${t("log.pressSlide")}</div><input type="range" min="0" max="100" value="${d.pressure}" id="prange"></div></div>
+    <div class="q"><h4>${t("log.flushes")}</h4>
+      <div class="stepper"><button id="fm">−</button><div class="num" id="fnum">${d.flushes}</div><button id="fp">+</button><div class="toilets" id="ftxt"></div></div></div>
+    <div class="q"><h4>${t("log.where")}</h4><div class="opts">${Object.keys(PLACES).map((k) => { const p = placeOf(k); return `<button class="opt" data-place="${k}">${p.e} ${esc(p.n)}</button>`; }).join("")}</div></div>
+    <div class="q"><h4>${t("log.rating")}</h4><div class="stars">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}">💩</button>`).join("")}</div></div>
+    <div class="q"><h4>${t("log.comment")} <small>${t("log.commentMax")}</small></h4><input class="inp" id="cmt" maxlength="200" placeholder="${esc(commentPlaceholder())}" value="${esc(d.comment || "")}"></div>
+    <div class="sheet-actions"><button class="btn pink block" id="send">${t("log.send")}</button>
+      <div style="text-align:center;margin-top:10px"><a href="#" class="link" id="cancel">${t("cancel")}</a></div></div>`;
   document.body.append(bd, sh);
   const close = () => { bd.remove(); sh.remove(); };
   bd.onclick = close; $("#cancel", sh).onclick = (e) => { e.preventDefault(); close(); };
@@ -484,11 +559,11 @@ function openLogSheet() {
     if (navigator.vibrate) navigator.vibrate(10);
   });
   single("[data-shape]", "shape", "shape"); single("[data-cons]", "consistency", "cons"); single("[data-place]", "place", "place");
-  const showShape = () => { $("#shape-x", sh).innerHTML = d.shape ? explainHTML(SHAPES[d.shape], SHAPES[d.shape].s ? "Sonderform" : `Bristol-Typ ${d.shape}`) : `<span class="muted">👆 Tippe eine Form an – hier erfährst du, was sie über dich verrät.</span>`; };
-  const showCons = () => { $("#cons-x", sh).innerHTML = d.consistency ? explainHTML(CONS[d.consistency], hardHTML(CONS[d.consistency].h)) : `<span class="muted">👆 Wähle eine Konsistenz – mit Vergleich aus der Küche.</span>`; };
+  const showShape = () => { const s = d.shape ? shapeOf(d.shape) : null; $("#shape-x", sh).innerHTML = s ? explainHTML(s, s.s ? t("shape.specialLong") : t("shape.bristol", { i: d.shape })) : `<span class="muted">${t("log.shapeHint")}</span>`; };
+  const showCons = () => { const c = d.consistency ? consOf(d.consistency) : null; $("#cons-x", sh).innerHTML = c ? explainHTML(c, hardHTML(c.h)) : `<span class="muted">${t("log.consHint")}</span>`; };
   const showExtras = () => {
     sh.querySelectorAll("[data-extra]").forEach((x) => x.classList.toggle("on", d.extras.includes(x.dataset.extra)));
-    $("#extra-x", sh).innerHTML = d.extras.length ? d.extras.map((k) => `<div><b>${EXTRAS[k].e} ${EXTRAS[k].n}:</b> ${EXTRAS[k].x}</div>`).join("") : `<span class="muted">Schwimmer, Kleber, Biowaffe? Erzähl alles. 🕵️</span>`;
+    $("#extra-x", sh).innerHTML = d.extras.length ? d.extras.map((k) => { const x = extraOf(k); return `<div><b>${x.e} ${esc(x.n)}:</b> ${esc(x.x)}</div>`; }).join("") : `<span class="muted">${t("log.extrasHint")}</span>`;
   };
   sh.querySelectorAll("[data-shape]").forEach((b) => b.addEventListener("click", showShape));
   sh.querySelectorAll("[data-cons]").forEach((b) => b.addEventListener("click", showCons));
@@ -512,25 +587,30 @@ function openLogSheet() {
   pr.oninput = () => {
     d.pressure = +pr.value; d.pressureSet = true; const i = pressInfo(d.pressure);
     $("#pface", sh).textContent = i.e; $("#pface", sh).style.transform = `scale(${1 + d.pressure / 300}) rotate(${(d.pressure - 50) / 6}deg)`;
-    $("#plbl", sh).textContent = i.n; $("#pval", sh).textContent = d.pressure + " %";
+    $("#plbl", sh).textContent = i.n; $("#pval", sh).textContent = t("unit.pct", { n: d.pressure });
   };
   const ftxt = () => {
     $("#fnum", sh).textContent = d.flushes;
-    const msg = d.flushes === 0 ? "Gar nicht?! 🤢" : d.flushes === 1 ? "Sauberer Abgang" : d.flushes === 2 ? "Kommt vor" : d.flushes < 5 ? "Hartnäckiger Fall 😬" : "Klempner ist informiert 🔧";
-    $("#ftxt", sh).innerHTML = `${"🚽".repeat(Math.min(d.flushes, 8))}${d.flushes > 8 ? "…" : ""}<small>${d.flushSet ? msg : "Tippe + oder −"}</small>`;
+    const msg = d.flushes === 0 ? t("log.flush0") : d.flushes === 1 ? t("log.flush1") : d.flushes === 2 ? t("log.flush2") : d.flushes < 5 ? t("log.flushMid") : t("log.flushHi");
+    $("#ftxt", sh).innerHTML = `${"🚽".repeat(Math.min(d.flushes, 8))}${d.flushes > 8 ? "…" : ""}<small>${d.flushSet ? msg : t("log.flushTap")}</small>`;
   };
   $("#fm", sh).onclick = () => { d.flushes = Math.max(0, d.flushes - 1); d.flushSet = true; ftxt(); };
   $("#fp", sh).onclick = () => { d.flushes = Math.min(20, d.flushes + 1); d.flushSet = true; ftxt(); };
   ftxt();
   $("#send", sh).onclick = async () => {
-    const btn = $("#send", sh); btn.disabled = true; btn.textContent = "🚽 Wird runtergespült …";
+    const btn = $("#send", sh); btn.disabled = true; btn.textContent = t("log.sending");
     const ok = await submitLog({
       shape: d.shape, consistency: d.consistency, extras: d.extras.length ? d.extras : null, place: d.place, rating: d.rating,
       pressure: d.pressureSet ? d.pressure : null, flushes: d.flushSet ? d.flushes : null,
       comment: $("#cmt", sh).value.trim() || null,
     });
-    if (ok) close(); else { btn.disabled = false; btn.textContent = "📣 Abschicken & alle informieren"; }
+    if (ok) close(); else { btn.disabled = false; btn.textContent = t("log.send"); }
   };
+  const mark = (sel, attr, val) => sh.querySelectorAll(sel).forEach((x) => x.classList.toggle("on", val != null && String(val) === x.dataset[attr]));
+  mark("[data-shape]", "shape", d.shape); mark("[data-cons]", "cons", d.consistency); mark("[data-place]", "place", d.place);
+  sh.querySelectorAll("[data-star]").forEach((x) => x.classList.toggle("on", d.rating && +x.dataset.star <= d.rating));
+  showShape(); showCons(); showExtras();
+  if (d.pressureSet) pr.oninput();
 }
 async function submitLog(data) {
   const before = new Set(badges(myLogs(), S.friends.length).filter((b) => b.done).map((b) => b.id));
@@ -540,7 +620,8 @@ async function submitLog(data) {
     S.logs.unshift(r.log); S.seenLog = Math.max(S.seenLog, r.log.id);
     S.tab = "feed"; renderView();
     const n = r.friends;
-    toast(n ? `📣 ${n} ${n === 1 ? "Freund wurde" : "Freunde wurden"} informiert${r.push?.sent ? ` (${r.push.sent} Push${r.push.sent === 1 ? "" : "es"} raus)` : ""}!` : "Gespeichert! Lade Freunde ein, damit es jemand mitkriegt 😉", 4000);
+    const push = r.push?.sent ? t(r.push.sent === 1 ? "log.push1" : "log.push", { n: r.push.sent }) : "";
+    toast(n ? t(n === 1 ? "log.toast1" : "log.toast", { n, push }) : t("log.saved"), 4000);
     const fresh = badges(myLogs(), S.friends.length).filter((b) => b.done && !before.has(b.id));
     if (fresh.length) setTimeout(() => showUnlock(fresh), 1800);
     return true;
@@ -550,7 +631,7 @@ function showUnlock(list) {
   const b = list[0];
   const bd = document.createElement("div"); bd.className = "backdrop";
   const c = document.createElement("div"); c.className = "card unlock";
-  c.innerHTML = `<div class="muted">Abzeichen freigeschaltet!</div><div class="e">${b.e}</div><h3>${esc(b.n)}</h3><p class="muted">${esc(b.d)}</p>${list.length > 1 ? `<p>+ ${list.length - 1} weitere 🎉</p>` : ""}<button class="btn white block">Stark! 💪</button>`;
+  c.innerHTML = `<div class="muted">${t("unlock.kicker")}</div><div class="e">${b.e}</div><h3>${esc(b.n)}</h3><p class="muted">${esc(b.d)}</p>${list.length > 1 ? `<p>${t("unlock.more", { n: list.length - 1 })}</p>` : ""}<button class="btn white block">${t("unlock.ok")}</button>`;
   document.body.append(bd, c); rain(["🎖️", "⭐", "🎉", b.e], 30);
   const close = () => { bd.remove(); c.remove(); }; bd.onclick = close; c.querySelector("button").onclick = close;
 }
@@ -565,23 +646,23 @@ function viewRank(v) {
   const board = (title, desc, rows, fmt) => {
     rows.sort((a, b) => b.v - a.v);
     return `<div class="card board"><h3>${title}</h3><div class="desc muted">${desc}</div>
-      ${rows.length ? rows.slice(0, 10).map((r, i) => `<div class="rank ${r.p.id === S.me.id ? "me" : ""}"><div class="pos">${["🥇", "🥈", "🥉"][i] ?? i + 1}</div>${avaHTML(r.p)}<div class="nm">${esc(r.p.display_name)}</div><div class="val">${fmt(r.v)}</div></div>`).join("") : `<div class="muted">Noch keine Daten 🦗</div>`}</div>`;
+      ${rows.length ? rows.slice(0, 10).map((r, i) => `<div class="rank ${r.p.id === S.me.id ? "me" : ""}"><div class="pos">${["🥇", "🥈", "🥉"][i] ?? i + 1}</div>${avaHTML(r.p)}<div class="nm">${esc(r.p.display_name)}</div><div class="val">${fmt(r.v)}</div></div>`).join("") : `<div class="muted">${t("rank.empty")}</div>`}</div>`;
   };
   const hours = Array(24).fill(0); L.forEach((l) => hours[new Date(l.created_at).getHours()]++);
   const mx = Math.max(1, ...hours), peak = hours.indexOf(Math.max(...hours));
   v.innerHTML = `
-  <div class="seg">${[["week", "7 Tage"], ["month", "30 Tage"], ["all", "Ewig"]].map(([k, n]) => `<button data-p="${k}" class="${S.period === k ? "on" : ""}">${n}</button>`).join("")}</div>
-  ${board("👑 Thron-König", "Die meisten Sitzungen", by((ls) => ls.length), (x) => `${x}×`)}
-  ${board("🌊 Spül-Weltmeister", "Insgesamt gespült – die Stadtwerke danken", by((ls) => ls.reduce((a, l) => a + (l.flushes || 0), 0)), (x) => `${x} 🚽`)}
-  ${board("🤰 Presslufthammer", "Höchster Ø-Druck beim Abgang", by((ls) => avg(ls, "pressure")), (x) => `${Math.round(x)} %`)}
-  ${board("⭐ Qualitätskacker", "Beste Ø-Selbstbewertung", by((ls) => avg(ls, "rating")), (x) => `${x.toFixed(1)} 💩`)}
-  ${board("🎨 Formen-Künstler", "Die meisten verschiedenen Formen", by((ls) => new Set(ls.map((l) => l.shape).filter(Boolean)).size || null), (x) => `${x} Formen`)}
-  ${board("🛟 Schwimmmeister", "Die meisten Schwimmer – nichts geht unter", by((ls) => ls.filter((l) => l.extras?.includes("floater")).length || null), (x) => `${x}× 🛟`)}
-  ${board("☣️ Biowaffen-Arsenal", "Am häufigsten Raum gesperrt", by((ls) => ls.filter((l) => l.extras?.includes("stink")).length || null), (x) => `${x}× ☣️`)}
-  ${board("🔥 Längste Serie", "Tage am Stück (aktuell)", people.map((p) => ({ p, v: streak(S.logs.filter((l) => l.user_id === p.id)) })), (x) => `${x} Tg.`)}
-  <div class="card board"><h3>🕰️ Klo-Uhr der Clique</h3><div class="desc muted">Wann wird bei euch geliefert? ${L.length ? `Stoßzeit: <b>${peak}–${peak + 1} Uhr</b>` : ""}</div>
+  <div class="seg">${[["week", "rank.week"], ["month", "rank.month"], ["all", "rank.all"]].map(([k, n]) => `<button data-p="${k}" class="${S.period === k ? "on" : ""}">${t(n)}</button>`).join("")}</div>
+  ${board(t("rank.king"), t("rank.kingD"), by((ls) => ls.length), (x) => `${x}×`)}
+  ${board(t("rank.flush"), t("rank.flushD"), by((ls) => ls.reduce((a, l) => a + (l.flushes || 0), 0)), (x) => `${x} 🚽`)}
+  ${board(t("rank.press"), t("rank.pressD"), by((ls) => avg(ls, "pressure")), (x) => t("unit.pct", { n: Math.round(x) }))}
+  ${board(t("rank.quality"), t("rank.qualityD"), by((ls) => avg(ls, "rating")), (x) => `${x.toFixed(1)} 💩`)}
+  ${board(t("rank.shapes"), t("rank.shapesD"), by((ls) => new Set(ls.map((l) => l.shape).filter(Boolean)).size || null), (x) => t("rank.shapesN", { n: x }))}
+  ${board(t("rank.float"), t("rank.floatD"), by((ls) => ls.filter((l) => l.extras?.includes("floater")).length || null), (x) => `${x}× 🛟`)}
+  ${board(t("rank.bio"), t("rank.bioD"), by((ls) => ls.filter((l) => l.extras?.includes("stink")).length || null), (x) => `${x}× ☣️`)}
+  ${board(t("rank.streak"), t("rank.streakD"), people.map((p) => ({ p, v: streak(S.logs.filter((l) => l.user_id === p.id)) })), (x) => t("rank.days", { n: x }))}
+  <div class="card board"><h3>${t("rank.clock")}</h3><div class="desc muted">${t("rank.clockD", { extra: L.length ? t("rank.rush", { a: peak, b: peak + 1 }) : "" })}</div>
     <div class="clock">${hours.map((h) => `<i style="height:${(h / mx) * 100}%" title="${h}"></i>`).join("")}</div>
-    <div class="clock-l"><span>0</span><span>6</span><span>12</span><span>18</span><span>23 Uhr</span></div></div>`;
+    <div class="clock-l"><span>0</span><span>6</span><span>12</span><span>18</span><span>${t("rank.clockEnd")}</span></div></div>`;
   v.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { S.period = b.dataset.p; renderView(); });
 }
 
@@ -589,7 +670,7 @@ function viewRank(v) {
 function viewBadges(v) {
   const bs = badges(myLogs(), S.friends.length), done = bs.filter((b) => b.done).length;
   v.innerHTML = `<div class="card" style="text-align:center;margin-bottom:14px;background:var(--purple);color:#fff">
-    <div class="badge-count">${done} / ${bs.length}</div><div>Abzeichen freigeschaltet</div></div>
+    <div class="badge-count">${done} / ${bs.length}</div><div>${t("badges.unlocked")}</div></div>
     <div class="badges">${bs.map((b) => `<div class="badge ${b.done ? "" : "locked"}"><span class="e">${b.e}</span><b>${esc(b.n)}</b><small>${esc(b.d)}</small>
       ${!b.done && b.goal > 1 ? `<div class="prog"><i style="width:${(b.cur / b.goal) * 100}%"></i></div><small>${b.cur}/${b.goal}</small>` : ""}</div>`).join("")}</div>`;
 }
@@ -598,32 +679,27 @@ function viewBadges(v) {
 const BASE = (C.appUrl || "https://klopost.github.io/").replace(/\/?$/, "/"); // fest, damit Links auch in einer späteren App (Capacitor) stimmen
 const inviteLink = () => `${BASE}?invite=${S.me.invite_code}`;
 async function shareInvite() {
-  const text = `${S.me.emoji} ${S.me.display_name} will wissen, wann du auf dem Klo warst 😂 Komm in meinen Klo-Kreis bei Klopost:`;
-  if (navigator.share) { try { await navigator.share({ title: "Klopost 💩📬", text, url: inviteLink() }); return; } catch (e) { if (e.name === "AbortError") return; } }
-  try { await navigator.clipboard.writeText(`${text} ${inviteLink()}`); toast("📋 Einladungslink kopiert!"); } catch { prompt("Link kopieren:", inviteLink()); }
+  const text = t("share.text", { emoji: S.me.emoji, name: S.me.display_name });
+  if (navigator.share) { try { await navigator.share({ title: t("share.title"), text, url: inviteLink() }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(`${text} ${inviteLink()}`); toast(t("toast.copied")); } catch { prompt(t("prompt.copy"), inviteLink()); }
 }
-const STATUS = {
-  friends: { t: "🤝 Befreundet", cls: "st-friends" },
-  sent: { t: "⏳ Anfrage gesendet", cls: "st-sent" },
-  received: { t: "📨 Anfrage erhalten", cls: "st-received" },
-  none: { t: "", cls: "" },
-};
+const statusText = (st) => st === "friends" ? t("st.friends") : st === "sent" ? t("st.sent") : st === "received" ? t("st.received") : "";
 function personRow(p, actions, sub) {
-  return `<div class="friend person" data-uid="${p.id}">${avaHTML(p)}<div class="nm">${esc(p.display_name)}<small>@${esc(p.username)}${sub ? ` · ${sub}` : ""}</small></div><div class="acts">${actions}<button class="btn small white more" data-umenu="${p.id}" title="Melden / Blockieren" aria-label="Melden oder blockieren">⋯</button></div></div>`;
+  return `<div class="friend person" data-uid="${p.id}">${avaHTML(p)}<div class="nm">${esc(p.display_name)}<small>@${esc(p.username)}${sub ? ` · ${sub}` : ""}</small></div><div class="acts">${actions}<button class="btn small white more" data-umenu="${p.id}" title="${t("post.more")}" aria-label="${t("post.moreAria")}">⋯</button></div></div>`;
 }
 function actionsFor(p) {
   const st = p.status;
-  if (st === "friends") return `<span class="pill st-friends">🤝 Befreundet</span>`;
-  if (st === "sent") return `<span class="pill st-sent">⏳ Anfrage gesendet</span><button class="btn small white" data-fact="cancel" data-uid="${p.id}" title="Anfrage zurückziehen">↩️</button>`;
-  if (st === "received") return `<button class="btn small mint" data-fact="accept" data-uid="${p.id}">✅ Annehmen</button><button class="btn small white" data-fact="decline" data-uid="${p.id}" title="Ablehnen">🚽</button>`;
-  return `<button class="btn small" data-fact="request" data-uid="${p.id}">➕ Hinzufügen</button>`;
+  if (st === "friends") return `<span class="pill st-friends">${t("st.friends")}</span>`;
+  if (st === "sent") return `<span class="pill st-sent">${t("st.sent")}</span><button class="btn small white" data-fact="cancel" data-uid="${p.id}" title="${t("st.cancel")}">↩️</button>`;
+  if (st === "received") return `<button class="btn small mint" data-fact="accept" data-uid="${p.id}">${t("st.accept")}</button><button class="btn small white" data-fact="decline" data-uid="${p.id}" title="${t("st.decline")}">🚽</button>`;
+  return `<button class="btn small" data-fact="request" data-uid="${p.id}">${t("st.add")}</button>`;
 }
 function renderReqs() {
   const box = $("#reqs"); if (!box) return;
-  const inc = S.reqIn.map((p) => personRow(p, actionsFor({ ...p, status: "received" }), `seit ${rel(p.created_at)}`)).join("");
-  const out = S.reqOut.map((p) => personRow(p, actionsFor({ ...p, status: "sent" }), `angefragt ${rel(p.created_at)}`)).join("");
-  box.innerHTML = (inc ? `<section class="card req-card"><h3 class="req-h">🚪 Es klopft! <span class="cnt">${S.reqIn.length}</span></h3><p class="muted" style="margin:2px 0 6px;font-size:14px">${S.reqIn.length === 1 ? "Jemand will" : "Diese Leute wollen"} in deinen Klo-Kreis:</p>${inc}</section>` : "")
-    + (out ? `<details class="card out-card"${S.reqOut.length <= 3 ? " open" : ""}><summary>⏳ Wartet auf Antwort (${S.reqOut.length})</summary>${out}</details>` : "");
+  const inc = S.reqIn.map((p) => personRow(p, actionsFor({ ...p, status: "received" }), t("req.since", { when: rel(p.created_at) }))).join("");
+  const out = S.reqOut.map((p) => personRow(p, actionsFor({ ...p, status: "sent" }), t("req.asked", { when: rel(p.created_at) }))).join("");
+  box.innerHTML = (inc ? `<section class="card req-card"><h3 class="req-h">${t("req.title")} <span class="cnt">${S.reqIn.length}</span></h3><p class="muted" style="margin:2px 0 6px;font-size:14px">${t(S.reqIn.length === 1 ? "req.one" : "req.many")}</p>${inc}</section>` : "")
+    + (out ? `<details class="card out-card"${S.reqOut.length <= 3 ? " open" : ""}><summary>${t("req.out", { n: S.reqOut.length })}</summary>${out}</details>` : "");
   bindFriendActs(box);
 }
 let searchT = null, searchSeq = 0;
@@ -632,8 +708,8 @@ function bindSearch() {
   const run = async () => {
     const q = S.q = inp.value.trim(); $("#fclear").hidden = !inp.value;
     const box = $("#fresults");
-    if (q.length < 2) { S.results = null; box.innerHTML = q.length ? `<div class="muted hint-s">Noch ein Buchstabe … 🧐</div>` : ""; return; }
-    const seq = ++searchSeq; box.innerHTML = `<div class="muted hint-s">🧻 Durchsuche die Kabinen …</div>`;
+    if (q.length < 2) { S.results = null; box.innerHTML = q.length ? `<div class="muted hint-s">${t("search.more")}</div>` : ""; return; }
+    const seq = ++searchSeq; box.innerHTML = `<div class="muted hint-s">${t("search.busy")}</div>`;
     try {
       const r = await fn("search", { q }); if (seq !== searchSeq) return;
       S.results = r.results; renderResults();
@@ -645,8 +721,8 @@ function bindSearch() {
 }
 function renderResults() {
   const box = $("#fresults"); if (!box || !S.results) return;
-  box.innerHTML = S.results.length ? S.results.map((p) => personRow(p, actionsFor(p), STATUS[p.status]?.t && p.status !== "friends" && p.status !== "sent" ? STATUS[p.status].t : "")).join("")
-    : `<div class="empty-s"><div style="font-size:40px">🕳️</div>Niemand gefunden. Vielleicht noch nicht registriert? <a href="#" class="link" id="inv-s">Lade sie ein!</a></div>`;
+  box.innerHTML = S.results.length ? S.results.map((p) => personRow(p, actionsFor(p), p.status && p.status !== "friends" && p.status !== "sent" ? statusText(p.status) : "")).join("")
+    : `<div class="empty-s"><div style="font-size:40px">🕳️</div>${t("search.none")} <a href="#" class="link" id="inv-s">${t("search.invite")}</a></div>`;
   $("#inv-s") && ($("#inv-s").onclick = (e) => { e.preventDefault(); shareInvite(); });
   bindFriendActs(box);
 }
@@ -659,10 +735,10 @@ function bindFriendActs(root) {
     try {
       const r = await fn({ request: "friend_request", cancel: "cancel_request", accept: "accept_request", decline: "decline_request" }[act], { user_id: uid });
       if (navigator.vibrate) navigator.vibrate(15);
-      if (act === "request") toast(r.status === "friends" ? `🤝 ${p.display_name} und du seid jetzt Klo-Kumpels!` : `📬 Anfrage an ${p.display_name} ist raus!${r.push?.sent ? " (Push zugestellt)" : ""}`);
-      if (act === "cancel") toast("↩️ Anfrage zurückgezogen – keiner hat's gemerkt 🤫");
-      if (act === "decline") toast("🚽 Anfrage runtergespült.");
-      if (act === "accept") { toast(`🤝 ${p.display_name} ist jetzt in deinem Klo-Kreis!`, 4000); rain(["🤝", "💩", "🎉"], 30); }
+      if (act === "request") toast(r.status === "friends" ? t("toast.nowBuddies", { name: p.display_name }) : t("toast.reqSent", { name: p.display_name, push: r.push?.sent ? t("toast.pushOk") : "" }));
+      if (act === "cancel") toast(t("toast.reqCancel"));
+      if (act === "decline") toast(t("toast.reqFlush"));
+      if (act === "accept") { toast(t("toast.inCircle", { name: p.display_name }), 4000); rain(["🤝", "💩", "🎉"], 30); }
       S.results?.forEach((x) => { if (x.id === uid) x.status = r.status; });
       if (act === "decline" || act === "accept") S.reqIn = S.reqIn.filter((x) => x.id !== uid);
       if (act === "cancel") S.reqOut = S.reqOut.filter((x) => x.id !== uid);
@@ -680,86 +756,87 @@ function viewMe(v) {
   v.innerHTML = `
   <div id="reqs"></div>
   <section class="card me-card">${avaHTML(S.me)}<h2 style="font-size:26px">${esc(S.me.display_name)}</h2><div class="muted">@${esc(S.me.username)}</div>
-    <div class="statgrid"><div class="stat"><b>${mine.length}</b><small>Sitzungen</small></div><div class="stat"><b>${st} 🔥</b><small>Streak</small></div><div class="stat"><b>${fl}</b><small>Spülungen</small></div></div>
-    <button class="btn white small" id="edit" style="margin-top:12px">✏️ Profil bearbeiten</button></section>
+    <div class="statgrid"><div class="stat"><b>${mine.length}</b><small>${t("me.sessions")}</small></div><div class="stat"><b>${st} 🔥</b><small>${t("me.streak")}</small></div><div class="stat"><b>${fl}</b><small>${t("me.flushes")}</small></div></div>
+    <button class="btn white small" id="edit" style="margin-top:12px">${t("me.edit")}</button></section>
 
-  <div class="section-title"><h3>🔎 Klo-Kumpels finden</h3></div>
+  <div class="section-title"><h3>${t("me.find")}</h3></div>
   <section class="card search-card">
-    <div class="search-wrap"><span class="mag">🔍</span><input class="inp" id="fsearch" type="search" placeholder="Benutzername oder Name …" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24" value="${esc(S.q)}"><button class="clr" id="fclear" aria-label="Leeren" ${S.q ? "" : "hidden"}>✕</button></div>
+    <div class="search-wrap"><span class="mag">🔍</span><input class="inp" id="fsearch" type="search" placeholder="${t("me.searchPh")}" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24" value="${esc(S.q)}"><button class="clr" id="fclear" aria-label="${t("me.clear")}" ${S.q ? "" : "hidden"}>✕</button></div>
     <div id="fresults" class="fresults"></div>
   </section>
 
-  <div class="section-title"><h3>📨 Freunde einladen</h3></div>
+  <div class="section-title"><h3>${t("me.invite")}</h3></div>
   <section class="card invite-box">
-    <div>Schick deinen Link – wer sich darüber registriert oder anmeldet, ist <b>sofort</b> in deinem Klo-Kreis:</div>
+    <div>${t("me.inviteLead")}</div>
     <div class="code">${esc(S.me.invite_code)}</div>
-    <button class="btn white block" id="share">📤 Einladungslink teilen</button>
-    <div class="row" style="margin-top:12px"><input class="inp" id="codein" placeholder="Code eines Freundes" maxlength="8" style="text-transform:uppercase"><button class="btn small" id="codebtn">Los</button></div>
+    <button class="btn white block" id="share">${t("me.share")}</button>
+    <div class="row" style="margin-top:12px"><input class="inp" id="codein" placeholder="${t("me.codePh")}" maxlength="8" style="text-transform:uppercase"><button class="btn small" id="codebtn">${t("me.go")}</button></div>
   </section>
 
-  <div class="section-title"><h3>👯 Dein Klo-Kreis (${S.friends.length})</h3></div>
+  <div class="section-title"><h3>${t("me.circle", { n: S.friends.length })}</h3></div>
   <section class="card">${S.friends.length ? S.friends.map((f) => {
-    const fl = S.logs.find((l) => l.user_id === f.id);
-    return `<div class="friend">${avaHTML(f)}<div class="nm">${esc(f.display_name)}<small>@${esc(f.username)} · ${fl ? "zuletzt " + rel(fl.created_at) : "noch nie gemeldet"}</small></div>
-      <button class="btn small sky" data-poke="${f.id}" title="Anstupsen">🚪 Klopf</button><button class="btn small white" data-rm="${f.id}" title="Entfernen">✖</button><button class="btn small white more" data-umenu="${f.id}" title="Melden / Blockieren" aria-label="Melden oder blockieren">⋯</button></div>`;
-  }).join("") : `<div class="muted">Noch niemand. Teile oben deinen Link! 👆</div>`}</section>
+    const last = S.logs.find((l) => l.user_id === f.id);
+    return `<div class="friend">${avaHTML(f)}<div class="nm">${esc(f.display_name)}<small>@${esc(f.username)} · ${last ? t("friend.last", { when: rel(last.created_at) }) : t("friend.never")}</small></div>
+      <button class="btn small sky" data-poke="${f.id}" title="${t("me.poke")}">${t("me.knock")}</button><button class="btn small white" data-rm="${f.id}" title="${t("me.remove")}">✖</button><button class="btn small white more" data-umenu="${f.id}" title="${t("post.more")}" aria-label="${t("post.moreAria")}">⋯</button></div>`;
+  }).join("") : `<div class="muted">${t("me.none")}</div>`}</section>
 
-  <div class="section-title"><h3>🔔 Push-Nachrichten</h3></div>
+  <div class="section-title"><h3>${t("me.push")}</h3></div>
   <section class="card" id="pushcard">
-    <div class="push-state" id="pstate">Prüfe …</div>
-    <div class="row"><button class="btn mint" id="pon">🔔 Aktivieren</button><button class="btn white small" id="ptest">Test-Push</button><button class="btn white small" id="pdiagbtn" title="Diagnose">🩺</button></div>
+    <div class="push-state" id="pstate">${t("me.checking")}</div>
+    <div class="row"><button class="btn mint" id="pon">${t("me.pushOn")}</button><button class="btn white small" id="ptest">${t("me.test")}</button><button class="btn white small" id="pdiagbtn" title="${t("me.diag")}">🩺</button></div>
     <div class="pdiag" id="pdiag" hidden></div>
-    ${isIOS && !standalone ? `<div class="hint">📱 <b>iPhone/iPad:</b> Push klappt nur, wenn du Klopost zum Home-Bildschirm hinzufügst: In Safari unten auf <b>Teilen</b> <span style="font-size:18px">⎋</span> tippen → <b>„Zum Home-Bildschirm“</b> → App von dort öffnen und hier aktivieren (iOS 16.4+).</div>` : ""}
-    ${!isIOS && !standalone ? `<div class="hint">💡 Tipp: Installiere Klopost als App (Browser-Menü → „App installieren“ / „Zum Startbildschirm“) – dann kommen Pushes am zuverlässigsten.</div>` : ""}
-    <div class="row" style="margin-top:12px"><label class="row" style="gap:8px"><input type="checkbox" id="snd" ${S.sound ? "checked" : ""} style="width:20px;height:20px"> Spülgeräusch beim Melden 🔊</label></div>
+    ${isIOS && !standalone ? `<div class="hint">${t("me.ios")}</div>` : ""}
+    ${!isIOS && !standalone ? `<div class="hint">${t("me.install")}</div>` : ""}
+    <div class="row" style="margin-top:12px"><label class="row" style="gap:8px"><input type="checkbox" id="snd" ${S.sound ? "checked" : ""} style="width:20px;height:20px"> ${t("me.sound")}</label></div>
   </section>
 
-  <div class="section-title"><h3>⚙️ Konto &amp; Rechtliches</h3></div>
+  <div class="section-title"><h3>${t("me.account")}</h3></div>
   <section class="card settings">
-    <button class="setrow" id="s-blocks"><span>🚫 Blockierte Nutzer</span><b id="s-bcount">${S.blocked.size}</b></button>
+    <button class="setrow" id="s-blocks"><span>${t("me.blocked")}</span><b id="s-bcount">${S.blocked.size}</b></button>
     <div id="blist" hidden></div>
-    <button class="setrow" id="s-export"><span>📦 Meine Daten herunterladen</span><small>JSON · Art. 15/20 DSGVO</small></button>
-    ${LEGAL.map(([h, t]) => `<a class="setrow" href="${LEGAL_BASE}${h}" target="_blank" rel="noopener"><span>${t}</span><small>↗</small></a>`).join("")}
-    <button class="setrow danger" id="s-delete"><span>🗑️ Konto löschen</span><small>endgültig</small></button>
+    <button class="setrow" id="s-export"><span>${t("me.export")}</span><small>${t("me.exportMeta")}</small></button>
+    ${LEGAL.map(([h, k]) => `<a class="setrow" href="${LEGAL_BASE}${h}" target="_blank" rel="noopener"><span>${t(k)}</span><small>↗</small></a>`).join("")}
+    <button class="setrow danger" id="s-delete"><span>${t("me.delete")}</span><small>${t("me.deleteMeta")}</small></button>
   </section>
 
-  <div style="text-align:center;margin-top:22px"><button class="btn white small" id="logout">🚪 Abmelden</button>
-  <p class="muted" style="font-size:12px;margin-top:14px">Klopost · für Klatsch, nicht für Ärzte 🩺🚫</p></div>`;
+  <div style="text-align:center;margin-top:22px"><button class="btn white small" id="logout">${t("me.logout")}</button>
+  <p class="muted" style="font-size:12px;margin-top:14px">${t("me.foot")}</p></div>`;
   $("#share").onclick = shareInvite;
   renderReqs(); bindSearch();
   $("#codebtn").onclick = async () => {
     const code = $("#codein").value.trim().toUpperCase(); if (!code) return;
-    try { const r = await fn("accept_invite", { code }); if (r.self) toast("Das ist dein eigener Code 😄"); else { toast(`🤝 ${r.friend.emoji} ${r.friend.display_name} ist jetzt in deinem Klo-Kreis!`); await load(); renderView(); } }
+    try { const r = await fn("accept_invite", { code }); if (r.self) toast(t("toast.ownCode")); else { toast(t("toast.inCircleE", { emoji: r.friend.emoji, name: r.friend.display_name })); await load(); renderView(); } }
     catch (e) { toast(e.message); }
   };
   v.querySelectorAll("[data-poke]").forEach((b) => b.onclick = async () => {
-    try { const r = await fn("poke", { friend_id: b.dataset.poke }); toast(r.sent ? "🚪 Klopf klopf – angestupst!" : "Angestupst – aber dein Freund hat Push noch nicht aktiviert 🤷"); } catch (e) { toast(e.message); }
+    try { const r = await fn("poke", { friend_id: b.dataset.poke }); toast(r.sent ? t("toast.poke") : t("toast.pokeOff")); } catch (e) { toast(e.message); }
   });
   v.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => {
-    const f = S.profiles[b.dataset.rm]; if (!confirm(`${f.display_name} wirklich aus deinem Klo-Kreis werfen?`)) return;
+    const f = S.profiles[b.dataset.rm]; if (!confirm(t("toast.kick", { name: f.display_name }))) return;
     await fn("remove_friend", { friend_id: f.id }).catch((e) => toast(e.message)); await load(); renderView();
   });
   $("#edit").onclick = editProfile;
   $("#logout").onclick = async () => { await unsubscribePush(true); S.me = null; S.q = ""; S.results = null; S.reqIn = []; S.reqOut = []; S.seenReq = null; stopPoll(); await sb.auth.signOut(); renderAuth("login"); };
   $("#pon").onclick = onPushTap;
   $("#s-blocks").onclick = toggleBlocks; $("#s-export").onclick = () => exportData(); $("#s-delete").onclick = deleteAccountSheet; $("#pdiagbtn").onclick = () => { const el = $("#pdiag"); if (el.hidden) showPushDiag(); else el.hidden = true; };
-  $("#ptest").onclick = async () => { try { const r = await fn("test_push"); toast(r.sent ? "🧻 Test-Push gesendet!" : "Kein Push-Abo auf diesem Konto – erst aktivieren 🔔"); } catch (e) { toast(e.message); } };
+  $("#ptest").onclick = async () => { try { const r = await fn("test_push"); toast(r.sent ? t("push.testOk") : t("push.testNone")); } catch (e) { toast(e.message); } };
   $("#snd").onchange = (e) => { S.sound = e.target.checked; localStorage.setItem("kt-sound", S.sound ? "on" : "off"); if (S.sound) flushSound(); };
   refreshPushState();
 }
-function editProfile() {
-  let ava = S.me.emoji;
+function editProfile(prefill) {
+  let ava = prefill?.ava || S.me.emoji;
+  const name = prefill?.name ?? S.me.display_name;
   const bd = document.createElement("div"); bd.className = "backdrop";
   const sh = document.createElement("div"); sh.className = "sheet";
-  sh.innerHTML = `<div class="grab"></div><h2>Profil bearbeiten</h2>
-    <label class="f">Anzeigename</label><input class="inp" id="dn" maxlength="24" value="${esc(S.me.display_name)}">
-    <label class="f">Avatar</label><div class="emoji-grid">${AVATARS.map((a) => `<button type="button" data-a="${a}" class="${a === ava ? "on" : ""}">${a}</button>`).join("")}</div>
-    <div class="sheet-actions"><button class="btn pink block" id="sv">Speichern</button></div>`;
+  sh.innerHTML = `<div class="sheet-bar"><div class="grab"></div>${KT_I18N.toggleHTML()}</div><h2>${t("edit.title")}</h2>
+    <label class="f">${t("edit.name")}</label><input class="inp" id="dn" maxlength="24" value="${esc(name)}">
+    <label class="f">${t("edit.avatar")}</label><div class="emoji-grid">${AVATARS.map((a) => `<button type="button" data-a="${a}" class="${a === ava ? "on" : ""}">${a}</button>`).join("")}</div>
+    <div class="sheet-actions"><button class="btn pink block" id="sv">${t("edit.save")}</button></div>`;
   document.body.append(bd, sh);
   const close = () => { bd.remove(); sh.remove(); }; bd.onclick = close;
   sh.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { ava = b.dataset.a; sh.querySelectorAll("[data-a]").forEach((x) => x.classList.toggle("on", x === b)); });
   $("#sv", sh).onclick = async () => {
-    try { const p = await fn("update_profile", { display_name: $("#dn", sh).value.trim(), emoji: ava }); S.profiles[p.id] = S.me = p; close(); renderShell(); toast("Gespeichert ✨"); } catch (e) { toast(e.message); }
+    try { const p = await fn("update_profile", { display_name: $("#dn", sh).value.trim(), emoji: ava }); S.profiles[p.id] = S.me = p; close(); renderShell(); toast(t("toast.saved")); } catch (e) { toast(e.message); }
   };
 }
 
@@ -779,61 +856,62 @@ const isIOSDev = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigato
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const iosVer = () => { const m = navigator.userAgent.match(/OS (\d+)[_.](\d+)/); return m ? `${m[1]}.${m[2]}` : null; };
 function pushDiag(err) {
+  const yn = (v) => v ? t("yes") : t("no");
   const d = {
-    "Gerät": isIOSDev() ? `iOS ${iosVer() || "?"}` : (navigator.userAgentData?.platform || navigator.platform || "?"),
-    "Als App geöffnet": isStandalone() ? "ja" : "nein",
-    "Adresse": location.origin + location.pathname,
-    "Notification": window.Notification ? Notification.permission : "fehlt",
-    "PushManager": "PushManager" in window ? "ja" : "nein",
-    "Service Worker": !("serviceWorker" in navigator) ? "fehlt" : navigator.serviceWorker.controller ? "aktiv" : swReg ? (swReg.active ? "registriert" : "startet …") : "nicht registriert",
+    [t("diag.device")]: isIOSDev() ? `iOS ${iosVer() || "?"}` : (navigator.userAgentData?.platform || navigator.platform || "?"),
+    [t("diag.app")]: yn(isStandalone()),
+    [t("diag.url")]: location.origin + location.pathname,
+    "Notification": window.Notification ? Notification.permission : t("diag.missing"),
+    "PushManager": "PushManager" in window ? t("yes") : t("no"),
+    [t("diag.sw")]: !("serviceWorker" in navigator) ? t("diag.missing") : navigator.serviceWorker.controller ? t("diag.active") : swReg ? (swReg.active ? t("diag.registered") : t("diag.starting")) : t("diag.unregistered"),
   };
-  if (err) d["Fehler"] = err;
+  if (err) d[t("diag.err")] = err;
   return d;
 }
 function showPushDiag(err) {
   const el = $("#pdiag"); if (!el) return;
   const d = pushDiag(err);
   el.hidden = false;
-  el.innerHTML = `<b>🩺 Push-Diagnose</b> <small>(bei Problemen Screenshot machen 📸)</small><table>${Object.entries(d).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v))}</td></tr>`).join("")}</table>`;
+  el.innerHTML = `<b>${t("diag.title")}</b> <small>${t("diag.hint")}</small><table>${Object.entries(d).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(String(v))}</td></tr>`).join("")}</table>`;
 }
 // Klick-Handler: KEIN await vor requestPermission (Safari verlangt die Nutzergeste)
 function onPushTap() {
   const ios = isIOSDev();
-  if (ios && !isStandalone()) return pushFail("Auf dem iPhone geht Push nur aus der Home-Bildschirm-App: Teilen ⎋ → „Zum Home-Bildschirm“ → Klopost dort öffnen 📱");
-  if (ios && iosVer() && parseFloat(iosVer()) < 16.4) return pushFail(`Dein iOS ${iosVer()} ist zu alt – Push braucht iOS 16.4 oder neuer 📵`);
-  if (!("serviceWorker" in navigator)) return pushFail("Dieser Browser hat keinen Service Worker – Push nicht möglich (privater Modus?)");
-  if (!("PushManager" in window) || !window.Notification) return pushFail(ios ? "Push nicht verfügbar – bitte Klopost neu zum Home-Bildschirm hinzufügen (alte Verknüpfung löschen) 📱" : "Dein Browser kann leider keine Push-Nachrichten");
-  if (Notification.permission === "denied") return pushFail(ios ? "Benachrichtigungen sind blockiert: iPhone-Einstellungen → Mitteilungen → Klopost → Erlauben" : "Benachrichtigungen sind blockiert: Schloss-Symbol in der Adressleiste → Benachrichtigungen → Zulassen");
+  if (ios && !isStandalone()) return pushFail(t("push.iosOnly"));
+  if (ios && iosVer() && parseFloat(iosVer()) < 16.4) return pushFail(t("push.iosOld", { v: iosVer() }));
+  if (!("serviceWorker" in navigator)) return pushFail(t("push.noSw"));
+  if (!("PushManager" in window) || !window.Notification) return pushFail(ios ? t("push.iosReadd") : t("push.noBrowser"));
+  if (Notification.permission === "denied") return pushFail(ios ? t("push.deniedIos") : t("push.deniedWeb"));
   let pr;
-  try { pr = Notification.requestPermission(); } catch (e) { return pushFail("requestPermission: " + e.message); }
+  try { pr = Notification.requestPermission(); } catch (e) { return pushFail(t("push.reqPerm", { msg: e.message })); }
   if (!pr || typeof pr.then !== "function") pr = new Promise((res) => Notification.requestPermission(res));
-  const b = $("#pon"); if (b) { b.disabled = true; b.textContent = "⏳ Moment …"; }
+  const b = $("#pon"); if (b) { b.disabled = true; b.textContent = t("push.wait"); }
   pr.then((perm) => enablePush(false, perm)).finally(() => { const b2 = $("#pon"); if (b2) b2.disabled = false; });
 }
 function pushFail(msg) { toast(msg, 6000); showPushDiag(msg); refreshPushState(); updateBell(); return false; }
 async function swReady() {
-  if (!swReg) { try { swReg = await navigator.serviceWorker.register("sw.js", { scope: "./" }); } catch (e) { throw new Error("Service Worker ließ sich nicht registrieren: " + e.message); } }
+  if (!swReg) { try { swReg = await navigator.serviceWorker.register("sw.js", { scope: "./" }); } catch (e) { throw new Error(t("push.swReg", { msg: e.message })); } }
   if (swReg.active) return swReg;
-  return await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error("Service Worker startet nicht (Timeout) – App einmal komplett schließen und neu öffnen")), 10000))]);
+  return await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error(t("push.swTimeout"))), 10000))]);
 }
 async function enablePush(silent = false, perm) {
   try {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !window.Notification) throw new Error("Push wird hier nicht unterstützt");
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !window.Notification) throw new Error(t("push.unsupported"));
     perm = perm || Notification.permission;
-    if (perm !== "granted") throw new Error(perm === "denied" ? "Benachrichtigungen wurden abgelehnt 😢 – in den Einstellungen erlauben" : "Benachrichtigungen nicht erlaubt (Dialog geschlossen?) – nochmal tippen");
+    if (perm !== "granted") throw new Error(perm === "denied" ? t("push.deniedSoft") : t("push.closed"));
     const reg = await swReady();
     let sub = await reg.pushManager.getSubscription();
     if (sub && localStorage.getItem("kt-vapid") && localStorage.getItem("kt-vapid") !== C.vapidPublicKey) { await sub.unsubscribe().catch(() => {}); sub = null; }
     if (!sub) {
       try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(C.vapidPublicKey) }); }
-      catch (e) { throw new Error(`Abo fehlgeschlagen (${e.name}): ${e.message}`); }
+      catch (e) { throw new Error(t("push.subFail", { name: e.name, msg: e.message })); }
     }
     localStorage.setItem("kt-vapid", C.vapidPublicKey);
-    try { await fn("subscribe", { subscription: sub.toJSON() }); } catch (e) { throw new Error("Abo konnte nicht gespeichert werden: " + e.message); }
+    try { await fn("subscribe", { subscription: sub.toJSON() }); } catch (e) { throw new Error(t("push.subSave", { msg: e.message })); }
     const old = localStorage.getItem("kt-ep"); if (old && old !== sub.endpoint) fn("unsubscribe", { endpoint: old }).catch(() => {});
     localStorage.setItem("kt-ep", sub.endpoint);
     const dg = $("#pdiag"); if (dg) dg.hidden = true;
-    if (!silent) { toast("🔔 Push aktiv! Du verpasst keinen Schiss mehr."); rain(["🔔", "💩"], 20); }
+    if (!silent) { toast(t("push.onToast")); rain(["🔔", "💩"], 20); }
   } catch (e) { console.warn("push", e); if (!silent) { toast(e.message, 6000); showPushDiag(e.message); } }
   refreshPushState(); updateBell();
 }
@@ -846,12 +924,12 @@ async function pushActive() {
 async function refreshPushState() {
   const el = $("#pstate"); if (!el) return;
   const on = await pushActive();
-  el.innerHTML = on ? `<span class="ok">✅ Aktiv auf diesem Gerät.</span> Du bekommst Bescheid, wenn deine Freunde abladen.`
-    : isIOSDev() && !isStandalone() ? `<span class="bad">📱 Nur in der App.</span> Auf dem iPhone geht Push nur, wenn du Klopost vom Home-Bildschirm aus öffnest.`
-    : !("PushManager" in window) ? `<span class="bad">🚫 Nicht unterstützt.</span> Dieser Browser kann keine Push-Nachrichten.`
-    : window.Notification?.permission === "denied" ? `<span class="bad">🚫 Blockiert.</span> Erlaube Benachrichtigungen in den Browser-/System-Einstellungen.`
-    : `<span class="bad">⏸️ Aus.</span> Aktiviere Push, damit du live mitbekommst, wer gerade auf dem Thron war.`;
-  const pon = $("#pon"); if (pon) pon.textContent = on ? "🔄 Erneuern" : "🔔 Aktivieren";
+  el.innerHTML = on ? t("push.stateOn")
+    : isIOSDev() && !isStandalone() ? t("push.stateIos")
+    : !("PushManager" in window) ? t("push.stateNo")
+    : window.Notification?.permission === "denied" ? t("push.stateDenied")
+    : t("push.stateOff");
+  const pon = $("#pon"); if (pon) pon.textContent = on ? t("push.renew") : t("me.pushOn");
 }
 async function updateBell() { const b = $("#bell"); if (b) b.classList.toggle("off", !(await pushActive())); }
 
@@ -864,7 +942,7 @@ async function refresh() {
   const known = new Set(S.seenReq ?? []);
   const newReq = S.seenReq ? S.reqIn.filter((r) => !known.has(r.id)) : [];
   S.seenReq = S.reqIn.map((r) => r.id);
-  if (newReq.length) toast(`🚽 ${newReq[0].emoji} ${newReq[0].display_name} will dein Klo-Kumpel werden!`, 4500);
+  if (newReq.length) toast(t("poll.req", { emoji: newReq[0].emoji, name: newReq[0].display_name }), 4500);
   const sheetOpen = !!document.querySelector(".sheet, .legend");
   const typing = S.tab === "me" && (S.q || document.activeElement?.id === "fsearch");
   if (typing) { updateReqBadge(); renderReqs(); return; }
@@ -876,67 +954,101 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("hashchange", () => { if (location.hash === "#friends" && S.me) { S.tab = "me"; refresh().catch(() => {}); return; } if (location.hash.startsWith("#log-") && S.me) refresh().then(() => focusLog(location.hash.slice(5))); });
 
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT" && S.me) { S.me = null; renderAuth("login"); } });
-start().catch((e) => { console.error(e); app.innerHTML = `<div class="boot"><div class="boot-poop">🚱</div><p>Verstopfung im System: ${esc(e.message)}</p><button class="btn" onclick="location.reload()">Nochmal spülen</button></div>`; });
+addEventListener("kt-lang", onLang);
+start().catch((e) => { console.error(e); app.innerHTML = `<div class="boot" data-boot="err" data-msg="${esc(e.message)}"><div class="boot-poop">🚱</div><p>${t("err.boot", { msg: esc(e.message) })}</p><button class="btn" onclick="location.reload()">${t("err.retry")}</button><div class="boot-lang">${KT_I18N.toggleHTML()}</div></div>`; });
+
+function onLang() {
+  const err = document.querySelector("[data-boot=err]");
+  if (err) {
+    const p = err.querySelector("p");
+    if (p) p.textContent = t("err.boot", { msg: err.dataset.msg || "" });
+    const btn = err.querySelector("button");
+    if (btn) btn.textContent = t("err.retry");
+    return;
+  }
+  if (document.querySelector("#app .boot") && !$("#authf") && !$("#view") && !$("#consf")) {
+    const p = document.querySelector("#boot-msg") || document.querySelector("#app .boot p");
+    if (p) p.textContent = t("boot");
+    return;
+  }
+  const y = scrollY;
+  const cmt = $("#cmt");
+  if (S.draft && cmt) S.draft.comment = cmt.value;
+  const reopenLog = !!($("#send") && S.draft);
+  const dn = $("#dn");
+  const reopenEdit = dn ? { name: dn.value, ava: document.querySelector(".sheet [data-a].on")?.dataset.a || S.me?.emoji } : null;
+  const cons = !!$("#consf");
+  const banned = !!$("#bexp");
+  const authSnap = readAuthForm();
+  document.querySelectorAll(".backdrop, .sheet, .legend, .unlock").forEach((n) => n.remove());
+  if (cons) { renderConsentGate(); return; }
+  if (banned) { renderBanned(); return; }
+  if (!S.me) { renderAuth(authSnap?.mode || (pendingInvite() ? "register" : "login"), authSnap); return; }
+  renderShell();
+  scrollTo(0, y);
+  if (reopenLog) openLogSheet(true);
+  else if (reopenEdit) editProfile(reopenEdit);
+}
 
 
 // ---------- Melden & Blockieren (App Store 1.2) ----------
-const REASONS = [["offensive", "🤮 Anstößig – selbst für Klo-Niveau zu viel"], ["harassment", "😠 Beleidigung / Mobbing"], ["spam", "📢 Spam"], ["fake", "🎭 Fake-Profil / gibt sich als jemand aus"], ["minor", "🧒 Wirkt jünger als 16"], ["other", "❓ Sonstiges"]];
+const REASON_KEYS = ["offensive", "harassment", "spam", "fake", "minor", "other"];
 function postMenu(logId) {
   const l = S.logs.find((x) => x.id === logId); if (!l) return;
   const p = S.profiles[l.user_id] || {};
-  const { sh, close } = openSheet(`<h2>Was ist los? 🤔</h2>
+  const { sh, close } = openSheet(`<h2>${t("menu.what")}</h2>
     <div class="menu-list">
-      <button class="btn white block" data-a="report">🚩 Eintrag melden</button>
-      <button class="btn white block" data-a="block">🚫 ${esc(p.display_name || "Nutzer")} blockieren</button>
-      <button class="btn white block" data-close>Abbrechen</button></div>`);
+      <button class="btn white block" data-a="report">${t("menu.reportPost")}</button>
+      <button class="btn white block" data-a="block">${t("menu.blockName", { name: esc(p.display_name || t("user.fallback")) })}</button>
+      <button class="btn white block" data-close>${t("cancel")}</button></div>`);
   sh.querySelector('[data-a="report"]').onclick = () => { close(); reportSheet({ log_id: logId, user_id: l.user_id }); };
   sh.querySelector('[data-a="block"]').onclick = () => { close(); blockUser(l.user_id); };
 }
-function personById(uid) { return S.profiles[uid] || [...(S.results ?? []), ...S.reqIn, ...S.reqOut].find((x) => x.id === uid) || { id: uid, display_name: "Nutzer", username: "?" }; }
+function personById(uid) { return S.profiles[uid] || [...(S.results ?? []), ...S.reqIn, ...S.reqOut].find((x) => x.id === uid) || { id: uid, display_name: t("user.fallback"), username: "?" }; }
 function userMenu(uid) {
   const p = personById(uid);
   const { sh, close } = openSheet(`<h2>${esc(p.emoji || "")} ${esc(p.display_name)} <small class="muted">@${esc(p.username)}</small></h2>
     <div class="menu-list">
-      <button class="btn white block" data-a="report">🚩 Profil melden</button>
-      <button class="btn white block" data-a="block">🚫 Blockieren</button>
-      <button class="btn white block" data-close>Abbrechen</button></div>`);
+      <button class="btn white block" data-a="report">${t("menu.reportProfile")}</button>
+      <button class="btn white block" data-a="block">${t("menu.block")}</button>
+      <button class="btn white block" data-close>${t("cancel")}</button></div>`);
   sh.querySelector('[data-a="report"]').onclick = () => { close(); reportSheet({ user_id: uid }); };
   sh.querySelector('[data-a="block"]').onclick = () => { close(); blockUser(uid); };
 }
-function reportSheet(t) {
-  const p = personById(t.user_id);
-  const { sh, close } = openSheet(`<h2>🚩 ${t.log_id ? "Eintrag" : "Profil"} melden</h2>
-    <p class="muted" style="margin-top:-4px">Klo-Humor ist hier erlaubt 💩 – aber kein Mobbing, nichts Ekliges von Fremden, nichts Illegales. Wir schauen uns jede Meldung an (meist innerhalb von 24 h).</p>
-    <div class="reasons">${REASONS.map(([k, t2], i) => `<label class="cbx"><input type="radio" name="reason" value="${k}" ${i === 0 ? "" : ""}><span>${t2}</span></label>`).join("")}</div>
-    <label class="f">Details (optional)</label><textarea class="inp" id="rnote" maxlength="500" rows="2" placeholder="Was genau ist passiert?"></textarea>
-    <label class="cbx"><input type="checkbox" id="rblock" checked><span>${esc(p.display_name)} auch <b>blockieren</b> (sieht dich nicht mehr, keine Anfragen, keine Pushs)</span></label>
-    <div class="sheet-actions"><button class="btn pink block" id="rsend">🚩 Meldung abschicken</button></div>`);
+function reportSheet(target) {
+  const p = personById(target.user_id);
+  const { sh, close } = openSheet(`<h2>${target.log_id ? t("report.titlePost") : t("report.titleProfile")}</h2>
+    <p class="muted" style="margin-top:-4px">${t("report.intro")}</p>
+    <div class="reasons">${REASON_KEYS.map((k) => `<label class="cbx"><input type="radio" name="reason" value="${k}"><span>${t("reason." + k)}</span></label>`).join("")}</div>
+    <label class="f">${t("report.details")}</label><textarea class="inp" id="rnote" maxlength="500" rows="2" placeholder="${t("report.ph")}"></textarea>
+    <label class="cbx"><input type="checkbox" id="rblock" checked><span>${t("report.block", { name: esc(p.display_name) })}</span></label>
+    <div class="sheet-actions"><button class="btn pink block" id="rsend">${t("report.send")}</button></div>`);
   sh.querySelector("#rsend").onclick = async () => {
     const reason = sh.querySelector('[name="reason"]:checked')?.value;
-    if (!reason) return toast("Bitte einen Grund auswählen 👆");
+    if (!reason) return toast(t("report.need"));
     const block = sh.querySelector("#rblock").checked;
     try {
-      await fn("report", { ...t, reason, note: sh.querySelector("#rnote").value.trim(), block });
-      close(); toast(block ? "🚩 Gemeldet & blockiert. Danke, dass du den Thron sauber hältst! 🧽" : "🚩 Gemeldet. Danke, dass du den Thron sauber hältst! 🧽", 4500);
+      await fn("report", { ...target, reason, note: sh.querySelector("#rnote").value.trim(), block });
+      close(); toast(block ? t("report.doneBlock") : t("report.done"), 4500);
       if (block) { await load(); renderView(); }
     } catch (e) { toast(e.message); }
   };
 }
 async function blockUser(uid) {
   const p = personById(uid);
-  if (!confirm(`${p.display_name} blockieren?\n\nIhr seid dann keine Klo-Kumpels mehr, ihr seht eure Einträge nicht, und ${p.display_name} kann dir keine Anfragen oder Pushs mehr schicken. Entsperren geht jederzeit unter ⚙️.`)) return;
-  try { await fn("block", { user_id: uid }); toast(`🚫 ${p.display_name} ist blockiert. Tür zu! 🚪`); S.results = S.results?.filter((x) => x.id !== uid) ?? null; await load(); renderView(); }
+  if (!confirm(t("block.confirm", { name: p.display_name }))) return;
+  try { await fn("block", { user_id: uid }); toast(t("block.done", { name: p.display_name })); S.results = S.results?.filter((x) => x.id !== uid) ?? null; await load(); renderView(); }
   catch (e) { toast(e.message); }
 }
 async function toggleBlocks() {
   const box = $("#blist"); if (!box) return;
   if (!box.hidden) { box.hidden = true; return; }
-  box.hidden = false; box.innerHTML = `<div class="muted hint-s">Lade …</div>`;
+  box.hidden = false; box.innerHTML = `<div class="muted hint-s">${t("blocks.loading")}</div>`;
   try {
     const r = await fn("blocks");
-    box.innerHTML = r.blocked.length ? r.blocked.map((p) => `<div class="friend person">${avaHTML(p)}<div class="nm">${esc(p.display_name)}<small>@${esc(p.username)}</small></div><div class="acts"><button class="btn small white" data-unblock="${p.id}">🔓 Entsperren</button></div></div>`).join("")
-      : `<div class="muted hint-s">Niemand blockiert. Friede auf allen Thronen. 🕊️</div>`;
-    box.querySelectorAll("[data-unblock]").forEach((b) => b.onclick = async () => { await fn("unblock", { user_id: b.dataset.unblock }).catch((e) => toast(e.message)); toast("🔓 Entsperrt"); await load(); renderView(); setTimeout(toggleBlocks, 50); });
+    box.innerHTML = r.blocked.length ? r.blocked.map((p) => `<div class="friend person">${avaHTML(p)}<div class="nm">${esc(p.display_name)}<small>@${esc(p.username)}</small></div><div class="acts"><button class="btn small white" data-unblock="${p.id}">${t("blocks.unblock")}</button></div></div>`).join("")
+      : `<div class="muted hint-s">${t("blocks.none")}</div>`;
+    box.querySelectorAll("[data-unblock]").forEach((b) => b.onclick = async () => { await fn("unblock", { user_id: b.dataset.unblock }).catch((e) => toast(e.message)); toast(t("blocks.done")); await load(); renderView(); setTimeout(toggleBlocks, 50); });
   } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 
@@ -946,34 +1058,34 @@ async function exportData() {
     const r = await fn("export");
     const blob = new Blob([JSON.stringify(r.export, null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `klopost-daten-${S.me?.username || "ich"}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `${t("export.file")}-${S.me?.username || (KT_I18N.lang === "en" ? "me" : "ich")}-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast("📦 Deine Klo-Akte ist heruntergeladen!");
+    toast(t("export.done"));
     return true;
   } catch (e) { toast(e.message); return false; }
 }
 function deleteAccountSheet() {
   const u = S.me.username;
-  const { sh, close } = openSheet(`<h2>🗑️ Konto endgültig löschen?</h2>
-    <p>Das wird <b>komplett runtergespült</b> – ohne Rückholtaste:</p>
-    <ul class="del-list"><li>💩 alle deine Einträge & Kommentare</li><li>🔥 deine Reaktionen</li><li>👯 Freundschaften, Anfragen & Blockierungen</li><li>🔔 Push-Abos</li><li>🪪 Profil & Login</li></ul>
-    <button class="btn white block" id="dexp">📦 Vorher meine Daten herunterladen</button>
-    <label class="f">Zur Bestätigung tippe deinen Benutzernamen: <b>${esc(u)}</b></label>
+  const { sh, close } = openSheet(`<h2>${t("del.title")}</h2>
+    <p>${t("del.lead")}</p>
+    <ul class="del-list">${t("del.items")}</ul>
+    <button class="btn white block" id="dexp">${t("del.export")}</button>
+    <label class="f">${t("del.confirm")} <b>${esc(u)}</b></label>
     <input class="inp" id="dconf" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${esc(u)}">
-    <div class="sheet-actions"><button class="btn danger block" id="dgo" disabled>🚽 Endgültig runterspülen</button><button class="btn white block" data-close>Lieber doch nicht</button></div>`, "danger-sheet");
+    <div class="sheet-actions"><button class="btn danger block" id="dgo" disabled>${t("del.go")}</button><button class="btn white block" data-close>${t("del.nope")}</button></div>`, "danger-sheet");
   const inp = sh.querySelector("#dconf"), go = sh.querySelector("#dgo");
   inp.oninput = () => { go.disabled = inp.value.trim().toLowerCase() !== u; };
   sh.querySelector("#dexp").onclick = exportData;
   go.onclick = async () => {
-    go.disabled = true; go.textContent = "⏳ Spüle …";
+    go.disabled = true; go.textContent = t("del.busy");
     try {
       await fn("delete_account", { confirm: inp.value.trim() });
       try { const reg = await navigator.serviceWorker?.getRegistration(); const sub = await reg?.pushManager?.getSubscription(); await sub?.unsubscribe(); } catch { /* egal */ }
       ["kt-ep", "kt-vapid", "kt-invite"].forEach((k) => localStorage.removeItem(k));
       close(); stopPoll(); S.me = null; S.q = ""; S.results = null; S.reqIn = []; S.reqOut = []; S.blocked = new Set();
       await sb.auth.signOut().catch(() => {}); await renderAuth("register");
-      toast("👋 Konto gelöscht. Alles weg. Gute Verdauung im echten Leben!", 6000);
-    } catch (e) { toast(e.message); go.disabled = false; go.textContent = "🚽 Endgültig runterspülen"; }
+      toast(t("del.done"), 6000);
+    } catch (e) { toast(e.message); go.disabled = false; go.textContent = t("del.go"); }
   };
 }
 
@@ -981,21 +1093,22 @@ function deleteAccountSheet() {
 function renderConsentGate() {
   stopPoll();
   app.innerHTML = `<div class="auth">
-    <div class="logo"><img class="applogo" src="icons/logo.svg" alt="Klopost-Logo" width="88" height="88"><h1 class="fred">Klo<span>post</span></h1></div>
+    <div class="auth-tools">${KT_I18N.toggleHTML()}</div>
+    <div class="logo"><img class="applogo" src="icons/logo.svg" alt="${t("alt.logo")}" width="88" height="88"><h1 class="fred">Klo<span>post</span></h1></div>
     <form class="card" id="consf">
-      <h2 style="margin-top:0">📜 Kurz was Rechtliches</h2>
-      <p class="muted">Hallo ${esc(S.me.display_name)}! Damit Klopost sauber bleibt (rechtlich – der Rest ist eh hoffnungslos 😅), brauchen wir einmal dein OK:</p>
-      <div class="consents">${CONSENT_HTML}</div>
+      <h2 style="margin-top:0">${t("gate.title")}</h2>
+      <p class="muted">${t("gate.hello", { name: esc(S.me.display_name) })}</p>
+      <div class="consents">${consentHTML()}</div>
       <div class="err" id="cerr"></div>
-      <button class="btn pink block" type="submit">Zustimmen &amp; weiter 🚀</button>
-      <button class="btn white block" type="button" id="cno" style="margin-top:10px">Nicht einverstanden → Konto löschen</button>
-      <button class="btn white small" type="button" id="clo" style="margin-top:10px">🚪 Abmelden</button>
+      <button class="btn pink block" type="submit">${t("gate.yes")}</button>
+      <button class="btn white block" type="button" id="cno" style="margin-top:10px">${t("gate.no")}</button>
+      <button class="btn white small" type="button" id="clo" style="margin-top:10px">${t("me.logout")}</button>
     </form>
     ${legalLinks()}
   </div>`;
   $("#consf").onsubmit = async (ev) => {
     ev.preventDefault(); const c = readConsent(ev.target);
-    if (!c.age || !c.terms || !c.health) { $("#cerr").textContent = "Bitte alle drei Häkchen setzen – sonst geht's leider nicht 🙏"; return; }
+    if (!c.age || !c.terms || !c.health) { $("#cerr").textContent = t("err.consentAll"); return; }
     try { await fn("consent", { consent: c }); await start(); } catch (e) { $("#cerr").textContent = e.message; }
   };
   $("#cno").onclick = () => deleteAccountSheet();
@@ -1003,10 +1116,10 @@ function renderConsentGate() {
 }
 function renderBanned() {
   stopPoll();
-  app.innerHTML = `<div class="auth"><div class="card" style="text-align:center"><div style="font-size:64px">🚫</div><h2>Konto gesperrt</h2>
-    <p class="muted">Dein Konto wurde wegen Verstößen gegen die Community-Regeln gesperrt. Du kannst deine Daten trotzdem herunterladen oder dein Konto löschen.</p>
-    <button class="btn white block" id="bexp">📦 Daten herunterladen</button><button class="btn danger block" id="bdel" style="margin-top:10px">🗑️ Konto löschen</button>
-    <button class="btn white small" id="blo" style="margin-top:10px">🚪 Abmelden</button></div>${legalLinks()}</div>`;
+  app.innerHTML = `<div class="auth"><div class="auth-tools">${KT_I18N.toggleHTML()}</div><div class="card" style="text-align:center"><div style="font-size:64px">🚫</div><h2>${t("banned.title")}</h2>
+    <p class="muted">${t("banned.body")}</p>
+    <button class="btn white block" id="bexp">${t("banned.export")}</button><button class="btn danger block" id="bdel" style="margin-top:10px">${t("banned.delete")}</button>
+    <button class="btn white small" id="blo" style="margin-top:10px">${t("me.logout")}</button></div>${legalLinks()}</div>`;
   $("#bexp").onclick = exportData; $("#bdel").onclick = deleteAccountSheet; $("#blo").onclick = async () => { await sb.auth.signOut(); renderAuth("login"); };
 }
 })();
